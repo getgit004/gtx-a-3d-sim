@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=13';
-import { TrainPhysics } from './physics/trainPhysics.js?v=13';
-import { RailSound } from './audio/sound.js?v=13';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=13';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=14';
+import { TrainPhysics } from './physics/trainPhysics.js?v=14';
+import { RailSound } from './audio/sound.js?v=14';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 
@@ -277,29 +277,48 @@ function loop(ts) {
       state.lastWarn = physics.t;
       sound.playWarning();
     }
-    // V13: ATO 자동운전 모드
+    // V14: ATO 정밀 자동운전 (180km/h 기준 900m 전부터 제동 곡선 + setNotch!)
     if (state.atoOn && !physics.doorsOpen) {
       const nextS = getNextStop();
       const remD = nextS ? (nextS.st.z - physics.z) : 9999;
       let targetNotch = 0;
-      if (remD < 2.2 && physics.speed < 2.5) {
-        targetNotch = -3;
-        if (physics.speed < 0.8) {
+      if (remD <= 1.8 && remD >= -12) {
+        if (physics.speed <= 1.2) {
+          targetNotch = -3;
           toggleDoors();
-          state.atoDoorTimer = 3.2;
+          state.atoDoorTimer = 3.5;
+        } else {
+          targetNotch = -4;
         }
-      } else if (remD < 220) {
-        const safeV = Math.max(0, Math.sqrt(Math.max(0, remD) * 2.1) * 3.6);
-        targetNotch = physics.speed > safeV + 4 ? -3 : physics.speed > safeV + 1 ? -2 : physics.speed < safeV - 6 ? 2 : 0;
-      } else if (physics.speed < limit - 6) {
-        targetNotch = 4;
-      } else if (physics.speed > limit - 2) {
-        targetNotch = -1;
+      } else if (remD < 900 && remD > 0) {
+        // 1.35 m/s² 여유 감속 프로파일 (180km/h -> 약 925m 안전 정지!)
+        const safeV = Math.max(0, Math.sqrt(Math.max(0, remD) * 2 * 1.35) * 3.6);
+        if (physics.speed > safeV + 10) targetNotch = -5;
+        else if (physics.speed > safeV + 5) targetNotch = -4;
+        else if (physics.speed > safeV + 2) targetNotch = -3;
+        else if (physics.speed > safeV + 0.5) targetNotch = -2;
+        else if (physics.speed > safeV - 1.5) targetNotch = 0;
+        else if (physics.speed < Math.min(limit - 5, safeV - 4)) targetNotch = 2;
+        else targetNotch = 0;
+      } else if (remD < -12) {
+        targetNotch = -4; // 오버런 시 즉시 정차
+      } else {
+        if (physics.speed < limit - 8) targetNotch = 4;
+        else if (physics.speed < limit - 3) targetNotch = 2;
+        else if (physics.speed > limit - 0.5) targetNotch = -1;
+        else targetNotch = 0;
       }
-      if (targetNotch !== physics.notch) { physics.notch = targetNotch; renderNotches(); }
+      if (targetNotch !== physics.notch) {
+        physics.setNotch(targetNotch);
+        renderNotches();
+      }
     } else if (state.atoOn && physics.doorsOpen) {
       state.atoDoorTimer -= dt;
-      if (state.atoDoorTimer <= 0) { toggleDoors(); physics.notch = 3; renderNotches(); }
+      if (state.atoDoorTimer <= 0) {
+        toggleDoors();
+        physics.setNotch(3);
+        renderNotches();
+      }
     }
     const ns = getNextStop();
     if (ns) {
@@ -404,8 +423,8 @@ $('btnLight').onclick = () => { state.headlightOn = !state.headlightOn; $('btnLi
 $('btnAtc').onclick = () => { physics.atcOn = !physics.atcOn; $('btnAtc').classList.toggle('active', physics.atcOn); };
 if ($('btnAto')) $('btnAto').onclick = () => { state.atoOn = !state.atoOn; $('btnAto').classList.toggle('active', state.atoOn); $('btnAto').textContent = state.atoOn ? 'ATO ON' : 'ATO'; toast(state.atoOn ? 'ATO 자동운전 ON' : 'ATO 자동운전 해제 (수동)'); };
 $('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 송출'); };
-const CAM_NAMES = ['운전석', '전면뷰', '저시점', '측면뷰', '객실 안', '열차 밖'];
-$('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 6; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
+const CAM_NAMES = ['운전실', '객실 안', '열차 밖'];
+$('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 3; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
 $('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
 $('btnRestart').onclick = startGame;
 $('btnRev').onclick = () => {

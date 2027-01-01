@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=13';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=14';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=13';
+} from './textures.js?v=14';
 
 
 function buildGtxBogie() {
@@ -809,25 +809,57 @@ export function createWorld(canvas, profile) {
 
   function render(z, speed, cameraMode, t, passShock, headlightOn) {
     const s = profile.sample(z);
-    const shake = Math.min(0.05, (speed / 180) * 0.028) + passShock;
+    const shake = Math.min(0.045, (speed / 180) * 0.025) + passShock;
     const sx = Math.sin(t * 32.1) * shake;
     const sy = Math.cos(t * 26.4) * shake * 0.7;
-
-    let camH = 3.02, camLat = 0, lookLat = 0, lookH = 2.44, fovBase = 60;
-    if (cameraMode === 1) { camH = 2.32; lookH = 2.05; fovBase = 54; }              // 전면뷰 (깔끔한 풀스크린)
-    else if (cameraMode === 2) { camH = 0.85; lookH = 0.95; fovBase = 66; }         // 선로 저시점 (속도감 극대화!)
-    else if (cameraMode === 3) { camH = 2.75; camLat = -0.95; lookLat = -0.65; lookH = 2.25; fovBase = 58; } // 조수석 측면뷰
-
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
-    camera.position.set(s.x + nx * camLat + sx, s.y + camH + sy, z + nz * camLat);
 
-    const lookZ = z + 45;
-    const ls = profile.sample(lookZ);
-    const lnx = Math.cos(ls.yaw), lnz = -Math.sin(ls.yaw);
-    camera.lookAt(ls.x + lnx * lookLat, ls.y + lookH, lookZ + lnz * lookLat);
-    camera.fov = fovBase + (speed / 180) * 6.5;
+    // V14: 딱 3가지 시점만 지원! (0: 운전실, 1: 객실 안, 2: 열차 밖)
+    const isCab = cameraMode === 0;
+    const isInterior = cameraMode === 1;
+    const isExterior = cameraMode === 2;
+
+    interiorCabin.visible = isInterior;
+    if (isInterior) {
+      interiorCabin.position.set(s.x, s.y, z);
+      interiorCabin.rotation.set(-s.pitch, s.yaw, 0);
+    }
+
+    for (let i = 0; i < playerCars.length; i++) {
+      const pc = playerCars[i];
+      pc.visible = isExterior;
+      if (isExterior) {
+        const pz = Math.max(10, z - i * 19.9);
+        const ps = profile.sample(pz);
+        pc.position.set(ps.x, ps.y, pz);
+        pc.rotation.set(-ps.pitch, ps.yaw + Math.PI, 0);
+      }
+    }
+
+    if (isCab) {
+      // 0: 운전실 (실사 EMU-180 콘솔 뷰)
+      camera.position.set(s.x + sx, s.y + 3.02 + sy, z);
+      const lz = z + 45, ls = profile.sample(lz);
+      camera.lookAt(ls.x, ls.y + 2.44, lz);
+      camera.fov = 60 + (speed / 180) * 6;
+    } else if (isInterior) {
+      // 1: 객실 안 (스카이블루 시트·소화기·손잡이·LCD 중앙 통로 뷰!)
+      camera.position.set(s.x + sx * 0.5, s.y + 2.38 + sy * 0.5, z - 6.2);
+      const lz = z + 18, ls = profile.sample(lz);
+      camera.lookAt(ls.x, ls.y + 2.18, lz);
+      camera.fov = 72;
+    } else {
+      // 2: 열차 밖 (3/4 측면 추격뷰 — 다이아몬드 외관 + 금색 액슬캡 대차 선명!)
+      const camZ = Math.max(4, z - 16.5);
+      const cs = profile.sample(camZ);
+      const cnx = Math.cos(cs.yaw), cnz = -Math.sin(cs.yaw);
+      camera.position.set(cs.x + cnx * 4.4, cs.y + 2.35, camZ + cnz * 4.4);
+      const lz = z + 4, ls = profile.sample(lz);
+      camera.lookAt(ls.x, ls.y + 1.55, lz);
+      camera.fov = 56;
+    }
+
     camera.updateProjectionMatrix();
-
     headlight.intensity = headlightOn ? 125 : 0;
     renderer.render(scene, camera);
     return s;

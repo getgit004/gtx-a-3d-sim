@@ -224,8 +224,8 @@ export class RailSound {
   playPassingWhoosh(relSpeedKmh = 300) {
     if (!this.ready || this.muted || !this.noiseBuf) return;
     const now = this.ctx.currentTime;
-    const dur = 0.95;
-    const inten = Math.min(0.42, 0.16 + (relSpeedKmh / 360) * 0.24);
+    const dur = 1.15;
+    const inten = Math.min(0.85, 0.42 + (relSpeedKmh / 360) * 0.40);
     // 1) 부드러운 공기역학적 도플러 풍압음 (쉬이이이잉—후우웅!)
     const s = this.ctx.createBufferSource();
     s.buffer = this.noiseBuf;
@@ -249,7 +249,7 @@ export class RailSound {
     sub.frequency.exponentialRampToValueAtTime(38, now + 0.58);
     const sg = this.ctx.createGain();
     sg.gain.setValueAtTime(0.001, now + 0.12);
-    sg.gain.linearRampToValueAtTime(0.18, now + 0.24);
+    sg.gain.linearRampToValueAtTime(0.40, now + 0.25);
     sg.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
     sub.connect(sg).connect(this.master);
     sub.start(now + 0.12);

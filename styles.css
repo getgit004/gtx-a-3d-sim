@@ -199,3 +199,28 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
   .cab-pod { height: 66px !important; }
   .cab-wiper { bottom: 72px !important; width: 160px !important; }
 }
+
+/* V14: 최종 레이아웃 정리 — 세로·가로 모두 조작키/브레이크(B1~EB) 100% 한 화면 노출! */
+#app { display: flex !important; flex-direction: column !important; height: 100dvh !important; width: 100vw !important; overflow: hidden !important; }
+.viewport { flex: 1 1 0 !important; min-height: 0 !important; position: relative !important; overflow: hidden !important; }
+.console { flex: 0 0 auto !important; max-height: none !important; height: auto !important; padding: 6px 8px calc(6px + var(--safe-b)) !important; grid-template-columns: 1fr 78px !important; gap: 6px !important; }
+.console-left { gap: 4px !important; }
+.gauges { padding: 5px 8px !important; gap: 6px !important; grid-template-columns: 88px 1fr !important; }
+.atp-dial { width: 88px !important; height: 60px !important; }
+.speed-val { font-size: 28px !important; }
+.switches { grid-template-columns: repeat(3, 1fr) !important; gap: 4px !important; }
+.sw { min-height: 30px !important; font-size: 10px !important; border-radius: 7px !important; padding: 2px 3px !important; }
+.ctrl { padding: 4px !important; gap: 2px !important; }
+.n-list { display: flex !important; flex-direction: column !important; gap: 2px !important; }
+.n-btn { min-height: 20px !important; height: 20px !important; font-size: 10px !important; line-height: 1 !important; padding: 0 !important; }
+.cab-desk { height: 74px !important; padding: 3px 4px !important; }
+.cab-pod { height: 66px !important; padding: 2px !important; }
+.cab-wiper { bottom: 72px !important; width: 135px !important; }
+
+/* 가로모드 (BVE5 스타일 와이드) */
+@media (orientation: landscape) and (max-height: 580px) {
+  #app { flex-direction: row !important; }
+  .viewport { flex: 1 1 0 !important; height: 100dvh !important; }
+  .console { flex: 0 0 250px !important; height: 100dvh !important; grid-template-columns: 1fr 74px !important; overflow-y: auto !important; border-top: none !important; border-left: 2px solid var(--gtx) !important; }
+  .n-btn { min-height: 28px !important; height: 28px !important; }
+}
