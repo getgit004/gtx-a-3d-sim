@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS } from '../data/gtxa.js';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS } from '../data/gtxa.js?v=2';
 import {
   createTunnelConcreteTexture,
   createSlabTrackTexture,
@@ -8,7 +8,7 @@ import {
   createArrivalBoardTexture,
   createStopMarkerTexture,
   createLedSignTexture
-} from './textures.js';
+} from './textures.js?v=2';
 
 /**
  * z 거리 기반 트랙 샘플 프로파일
