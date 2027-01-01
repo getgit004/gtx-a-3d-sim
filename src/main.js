@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=12';
-import { TrainPhysics } from './physics/trainPhysics.js?v=12';
-import { RailSound } from './audio/sound.js?v=12';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=12';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=13';
+import { TrainPhysics } from './physics/trainPhysics.js?v=13';
+import { RailSound } from './audio/sound.js?v=13';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 
@@ -86,6 +86,10 @@ const state = {
   headlightOn: true,
   passShock: 0,
   comfort: 100,
+  atoOn: false,
+  atoDoorTimer: 0,
+  swayX: 0,
+  swayZ: 0,
   lastNotch: 0,
   oncoming: null,
   nextOncTimer: 9,
@@ -242,7 +246,6 @@ function updateOncoming(dt) {
     state.oncoming.shocked = true;
     state.passShock = 0.035 + (physics.speed / 180) * 0.04;
     if (sound.playPassingWhoosh) sound.playPassingWhoosh(physics.speed + state.oncoming.speed);
-    sound.playBrakeHiss(0.42);
   }
   if (dist < -105) {
     state.oncoming = null;
@@ -273,6 +276,30 @@ function loop(ts) {
     if (over && physics.t - state.lastWarn > 0.7) {
       state.lastWarn = physics.t;
       sound.playWarning();
+    }
+    // V13: ATO 자동운전 모드
+    if (state.atoOn && !physics.doorsOpen) {
+      const nextS = getNextStop();
+      const remD = nextS ? (nextS.st.z - physics.z) : 9999;
+      let targetNotch = 0;
+      if (remD < 2.2 && physics.speed < 2.5) {
+        targetNotch = -3;
+        if (physics.speed < 0.8) {
+          toggleDoors();
+          state.atoDoorTimer = 3.2;
+        }
+      } else if (remD < 220) {
+        const safeV = Math.max(0, Math.sqrt(Math.max(0, remD) * 2.1) * 3.6);
+        targetNotch = physics.speed > safeV + 4 ? -3 : physics.speed > safeV + 1 ? -2 : physics.speed < safeV - 6 ? 2 : 0;
+      } else if (physics.speed < limit - 6) {
+        targetNotch = 4;
+      } else if (physics.speed > limit - 2) {
+        targetNotch = -1;
+      }
+      if (targetNotch !== physics.notch) { physics.notch = targetNotch; renderNotches(); }
+    } else if (state.atoOn && physics.doorsOpen) {
+      state.atoDoorTimer -= dt;
+      if (state.atoDoorTimer <= 0) { toggleDoors(); physics.notch = 3; renderNotches(); }
     }
     const ns = getNextStop();
     if (ns) {
@@ -334,6 +361,9 @@ function loop(ts) {
       cfFill.style.background = col;
       if (cfEl) cfEl.style.color = col;
       if (cfTag) { cfTag.style.color = col; cfTag.textContent = cf >= 80 ? '쾌적' : cf >= 55 ? '보통' : cf >= 30 ? '주의' : '불쾌'; }
+    state.swayX = (state.swayX || 0) * 0.85 + Math.sin(physics.t * 4.5) * Math.min(0.45, physics.speed / 280) + (state.passShock || 0) * 4.5;
+    state.swayZ = (state.swayZ || 0) * 0.82 + (physics.notch > 0 ? -physics.notch * 0.16 : -physics.notch * 0.22);
+    drawComfort3D(cf);
     }
     drawAtpDial(physics.speed, limit, sigSys, over);
     if (state.cameraMode === 0) drawCabConsole(physics.speed, limit, sigSys, over, ns ? ns.st.name : '동탄');
@@ -372,6 +402,7 @@ $('btnHorn').addEventListener('pointerleave', () => sound.setHorn(false));
 $('btnDoor').onclick = toggleDoors;
 $('btnLight').onclick = () => { state.headlightOn = !state.headlightOn; $('btnLight').classList.toggle('active', state.headlightOn); };
 $('btnAtc').onclick = () => { physics.atcOn = !physics.atcOn; $('btnAtc').classList.toggle('active', physics.atcOn); };
+if ($('btnAto')) $('btnAto').onclick = () => { state.atoOn = !state.atoOn; $('btnAto').classList.toggle('active', state.atoOn); $('btnAto').textContent = state.atoOn ? 'ATO ON' : 'ATO'; toast(state.atoOn ? 'ATO 자동운전 ON' : 'ATO 자동운전 해제 (수동)'); };
 $('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 송출'); };
 const CAM_NAMES = ['운전석', '전면뷰', '저시점', '측면뷰', '객실 안', '열차 밖'];
 $('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 6; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
@@ -536,4 +567,38 @@ function drawCabConsole(speedKmh, limitKmh, sigSys, over, nextStName) {
   if (knob) knob.style.top = `${Math.round(2 + Math.max(0, Math.min(1, norm)) * 56)}px`;
   const cur = NOTCHES.find((x) => x.v === physics.notch) || NOTCHES[4];
   if (nTxt) nTxt.textContent = cur.label;
+}
+
+
+function drawComfort3D(cf) {
+  const c = document.getElementById('comfort3d');
+  if (!c) return;
+  const g = c.getContext('2d');
+  const w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2 + 4;
+  // 3D 원근 기준 바닥 격자
+  g.strokeStyle = 'rgba(148,163,184,0.28)'; g.lineWidth = 1;
+  g.beginPath(); g.ellipse(cx, cy + 12, 34, 12, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(cx - 34, cy + 12); g.lineTo(cx + 34, cy + 12); g.stroke();
+  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy + 24); g.stroke();
+
+  const sx = state.swayX || 0;
+  const sz = state.swayZ || 0;
+  const px = cx + sx * 26;
+  const py = cy + 6 + sz * 9;
+  const col = cf >= 80 ? '#4ade80' : cf >= 55 ? '#facc15' : cf >= 30 ? '#fb923c' : '#f87171';
+
+  // 진자 선 + 입체 쉐이딩 승객 구체
+  g.strokeStyle = 'rgba(226,232,240,0.45)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(cx, cy + 12); g.lineTo(px, py - 10); g.stroke();
+  const grad = g.createRadialGradient(px - 3, py - 14, 2, px, py - 10, 12);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.35, col);
+  grad.addColorStop(1, '#0f172a');
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(px, py - 10, 11, 0, Math.PI * 2); g.fill();
+  // 승객 실루엣 몸통 기울기
+  g.strokeStyle = col; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(cx, cy + 12); g.lineTo(px, py); g.stroke();
 }

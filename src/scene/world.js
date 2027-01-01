@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=12';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=13';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,38 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=12';
+} from './textures.js?v=13';
+
+
+function buildGtxBogie() {
+  const b = new THREE.Group();
+  const steelDark = new THREE.MeshStandardMaterial({ color: 0x16191e, metalness: 0.7, roughness: 0.38 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.85, roughness: 0.25 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.82, roughness: 0.28 }); // IMG_0755 금색 액슬캡!
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.36, 3.2), steelDark);
+  frame.position.set(0, 0.62, 0); b.add(frame);
+  // 좌/우 에어스프링 벨로우즈
+  for (const sx of [-0.95, 0.95]) {
+    const airS = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.28, 12), steelDark);
+    airS.position.set(sx, 0.88, 0); b.add(airS);
+    // 수평 요댐퍼 실린더
+    const damp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0x262a30, metalness: 0.8, roughness: 0.25 }));
+    damp.rotation.x = Math.PI * 0.5;
+    damp.position.set(sx * 1.08, 0.58, 0.15); b.add(damp);
+  }
+  // 전/후 차륜 + 금색 액슬캡
+  for (const az of [-1.05, 1.05]) {
+    for (const ax of [-0.75, 0.75]) {
+      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.13, 14), wheelMat);
+      wh.rotation.z = Math.PI * 0.5;
+      wh.position.set(ax, 0.43, az); b.add(wh);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), goldMat);
+      cap.rotation.z = Math.PI * 0.5;
+      cap.position.set(ax * 1.28, 0.43, az); b.add(cap);
+    }
+  }
+  return b;
+}
 
 export function buildTrackProfile() {
   const step = 10;
@@ -687,6 +718,8 @@ export function createWorld(canvas, profile) {
   const playerCars = [];
   for (let i = 0; i < 4; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
+    const b1 = buildGtxBogie(); b1.position.set(0, 0, 5.8); pCar.add(b1);
+    const b2 = buildGtxBogie(); b2.position.set(0, 0, -5.8); pCar.add(b2);
     pCar.visible = false;
     scene.add(pCar);
     playerCars.push(pCar);
@@ -702,7 +735,11 @@ export function createWorld(canvas, profile) {
   cabLed.position.set(0, 3.28, 0); interiorCabin.add(cabLed);
   // 좌·우 손잡이 봉 & 보라-스카이블루 시트
   const poleMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.25 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x4b5d8a, roughness: 0.78 });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x6ea8d9, roughness: 0.65 });
+  const headWhiteMat = new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.6 });
+  const extRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.3 });
+  const partBeigeMat = new THREE.MeshStandardMaterial({ color: 0xd6d3c4, roughness: 0.7 });
+  const lcdMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
   for (const sx of [-1.05, 1.05]) {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 13.5), seatMat);
     seat.position.set(sx, 1.52, 0); interiorCabin.add(seat);
@@ -713,6 +750,18 @@ export function createWorld(canvas, profile) {
       const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.1, 8), poleMat);
       vp.position.set(sx * 0.72, 2.25, pz); interiorCabin.add(vp);
     }
+  }
+  // IMG_0753/0756: 좌·우 베이지 격벽 + 빨간 소화기 + 흰색 등받이 시트 + 상단 LCD 노선도!
+  for (const sx of [-1.18, 1.18]) {
+    const backWhite = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 13.0), headWhiteMat);
+    backWhite.position.set(sx, 1.94, 0); interiorCabin.add(backWhite);
+    const part = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.85, 0.55), partBeigeMat);
+    part.position.set(sx * 0.92, 2.08, -6.9); interiorCabin.add(part);
+    const fireExt = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.44, 10), extRedMat);
+    fireExt.position.set(sx * 0.86, 1.56, -6.58); interiorCabin.add(fireExt);
+    // 천장 LCD 노선 안내기
+    const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 2.4), lcdMat);
+    lcd.position.set(sx * 0.88, 3.04, -3.5); interiorCabin.add(lcd);
   }
   interiorCabin.visible = false;
   scene.add(interiorCabin);

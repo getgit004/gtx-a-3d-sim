@@ -178,3 +178,24 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .cf-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.2s, background 0.2s; }
 .cf-tag { font-size: 10px; font-weight: 800; color: #4ade80; text-align: right; }
 .toast { top: calc(var(--safe-t) + 106px) !important; }
+
+/* V13: 입체 3D 승객 불쾌감 지수 캔버스 */
+.cf-3d { width: 100%; height: 48px; display: block; margin-bottom: 3px; border-radius: 6px; background: rgba(15,23,42,0.75); }
+.comfort-box { width: 118px !important; }
+.toast { top: calc(var(--safe-t) + 158px) !important; }
+
+/* V13: 세로모드에서 브레이크 버튼 절대 안 밀리게 압축! */
+.console { max-height: 205px !important; overflow: visible !important; }
+.n-list { display: flex !important; flex-direction: column !important; gap: 2px !important; }
+.n-btn { min-height: 18px !important; padding: 2px 4px !important; font-size: 10px !important; }
+
+/* V13: 가로모드(LANDSCAPE) 전용 BVE5 와이드 레이아웃! */
+@media (orientation: landscape) and (max-height: 580px) {
+  #app { flex-direction: row !important; }
+  .viewport { flex: 1 1 auto !important; height: 100dvh !important; }
+  .console { flex: 0 0 265px !important; max-height: 100dvh !important; height: 100dvh !important; overflow-y: auto !important; border-left: 1px solid rgba(148,163,184,0.22) !important; border-top: none !important; padding: 6px !important; }
+  .console-left { gap: 4px !important; }
+  .cab-desk { height: 76px !important; }
+  .cab-pod { height: 66px !important; }
+  .cab-wiper { bottom: 72px !important; width: 160px !important; }
+}
