@@ -124,14 +124,49 @@ function buildSingleCar(isFront, mats) {
   car.add(bogie);
 
   if (isFront) {
-    // 중앙 밀착식 자동연결기
-    const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.52, 0.72), mats.dark);
-    coupler.position.set(0, 0.86, -9.95);
+    // 실제 EMU-180 유선형 경사 노즈콘 (ExtrudeGeometry 측면 단면 압출!)
+    const noseShape = new THREE.Shape();
+    noseShape.moveTo(0, 0.52);        // 하부 스커트 앞
+    noseShape.lineTo(1.9, 0.52);      // 하부 뒷면 (차체 접합)
+    noseShape.lineTo(1.9, 3.74);      // 지붕 뒷면
+    noseShape.lineTo(1.15, 3.74);     // 지붕 앞 곡률 시작
+    noseShape.quadraticCurveTo(0.45, 3.68, 0.12, 2.85); // 이마 라운딩
+    noseShape.lineTo(-0.38, 1.45);    // 전면 경사 유리창
+    noseShape.quadraticCurveTo(-0.56, 0.92, -0.32, 0.52); // 범퍼 노즈 팁
+    noseShape.closePath();
+
+    const noseGeo = new THREE.ExtrudeGeometry(noseShape, {
+      depth: 2.94,
+      bevelEnabled: true,
+      bevelThickness: 0.08,
+      bevelSize: 0.06,
+      bevelSegments: 3
+    });
+    // X->Z 회전, depth 중심 정렬해서 -Z 방향으로 뻗게 배치
+    noseGeo.translate(0, 0, -1.47);
+    noseGeo.rotateY(Math.PI * 0.5);
+    const noseMesh = new THREE.Mesh(noseGeo, mats.blueEnd);
+    noseMesh.position.set(0, 0, -11.4);
+    car.add(noseMesh);
+
+    // 전면 블랙 사다리꼴 마스크 + 전면 유리/A019/LED 전조등 텍스처 패치
+    const maskPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.68, 2.48),
+      mats.front
+    );
+    maskPlane.position.set(0, 2.18, -11.82);
+    maskPlane.rotation.y = Math.PI;
+    maskPlane.rotation.x = -0.34;
+    car.add(maskPlane);
+
+    // 하부 회색 스커트 + 밀착식 자동연결기
+    const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.72), mats.dark);
+    coupler.position.set(0, 0.80, -12.05);
     car.add(coupler);
 
     // 실제 전조등 포인트 라이트 (터널 앞을 밝힘!)
-    const ptLight = new THREE.PointLight(0xfff4d6, 26, 52, 1.4);
-    ptLight.position.set(0, 1.85, -11.4);
+    const ptLight = new THREE.PointLight(0xfff4d6, 28, 56, 1.35);
+    ptLight.position.set(0, 1.85, -13.4);
     car.add(ptLight);
   }
 
@@ -182,6 +217,36 @@ export function createWorld(canvas, profile) {
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.72, 0.05, MID, 4.0), walkMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.85, 0.78, 2.45, 4.0), walkMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.85, 0.78, OPP - 2.45, 4.0), walkMat));
+
+  // 1.5 실제 3D 입체 PC 침목 블록 (InstancedMesh - 180km/h 근접 시차 극대화!)
+  const tieStep = 1.4;
+  const tieMaxZ = Math.min(TRACK_LENGTH, 14000); // 성능 최적화를 위해 전 구간 대비 적정 밀도 (실제로는 2.1m 간격 전 구간)
+  const tiePositions = [];
+  for (let z = 0; z < TRACK_LENGTH; z += 2.2) tiePositions.push(z);
+  const tieMat = new THREE.MeshStandardMaterial({ color: 0x93989f, roughness: 0.88, metalness: 0.04 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.7, metalness: 0.25 });
+  const tieInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.38, 0.09, 0.34), tieMat, tiePositions.length * 2);
+  const padInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.11, 0.30), padMat, tiePositions.length * 4);
+  const tDummy = new THREE.Object3D();
+  let ti = 0, pi = 0;
+  for (const z of tiePositions) {
+    const s = profile.sample(z);
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    for (const tc of [0, OPP]) {
+      tDummy.position.set(s.x + nx * tc, s.y + 0.045, z + nz * tc);
+      tDummy.rotation.order = 'YXZ';
+      tDummy.rotation.set(-s.pitch, s.yaw, 0);
+      tDummy.updateMatrix();
+      tieInst.setMatrixAt(ti++, tDummy.matrix);
+      for (const rs of [-0.72, 0.72]) {
+        tDummy.position.set(s.x + nx * (tc + rs), s.y + 0.055, z + nz * (tc + rs));
+        tDummy.updateMatrix();
+        padInst.setMatrixAt(pi++, tDummy.matrix);
+      }
+    }
+  }
+  scene.add(tieInst);
+  scene.add(padInst);
 
   // 2. 연속 강철 레일 (측면 암색 + 상단 광택 두부!)
   const railWebMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, metalness: 0.75, roughness: 0.52 });
@@ -347,6 +412,17 @@ export function createWorld(canvas, profile) {
     wallR.position.set(OPP - 7.6, 2.95, zCenter);
     stGroup.add(wallR);
 
+    // 승강장 건축 기둥 (양측 상대식, IMG_0740 참고!)
+    const colMat = new THREE.MeshStandardMaterial({ color: 0x525864, roughness: 0.52, metalness: 0.25 });
+    for (let cz = zCenter - 72; cz <= zCenter + 72; cz += 24) {
+      const cL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.6, 0.68), colMat);
+      cL.position.set(5.4, 3.45, cz);
+      stGroup.add(cL);
+      const cR = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.6, 0.68), colMat);
+      cR.position.set(OPP - 5.4, 3.45, cz);
+      stGroup.add(cR);
+    }
+
     // 천장 리니어 LED 스트립
     for (const lx of [3.5, MID, OPP - 3.5]) {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, len - 8), ledMat);
@@ -491,13 +567,19 @@ export function createWorld(canvas, profile) {
     const sx = Math.sin(t * 32.1) * shake;
     const sy = Math.cos(t * 26.4) * shake * 0.7;
 
-    const camH = cameraMode === 0 ? 3.05 : 2.35;
-    camera.position.set(s.x + sx, s.y + camH + sy, z);
+    let camH = 3.02, camLat = 0, lookLat = 0, lookH = 2.44, fovBase = 60;
+    if (cameraMode === 1) { camH = 2.32; lookH = 2.05; fovBase = 54; }              // 전면뷰 (깔끔한 풀스크린)
+    else if (cameraMode === 2) { camH = 0.85; lookH = 0.95; fovBase = 66; }         // 선로 저시점 (속도감 극대화!)
+    else if (cameraMode === 3) { camH = 2.75; camLat = -0.95; lookLat = -0.65; lookH = 2.25; fovBase = 58; } // 조수석 측면뷰
+
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    camera.position.set(s.x + nx * camLat + sx, s.y + camH + sy, z + nz * camLat);
 
     const lookZ = z + 45;
     const ls = profile.sample(lookZ);
-    camera.lookAt(ls.x, ls.y + (cameraMode === 0 ? 2.48 : 2.08), lookZ);
-    camera.fov = cameraMode === 0 ? 60 + (speed / 180) * 7 : 54;
+    const lnx = Math.cos(ls.yaw), lnz = -Math.sin(ls.yaw);
+    camera.lookAt(ls.x + lnx * lookLat, ls.y + lookH, lookZ + lnz * lookLat);
+    camera.fov = fovBase + (speed / 180) * 6.5;
     camera.updateProjectionMatrix();
 
     headlight.intensity = headlightOn ? 80 : 0;

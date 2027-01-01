@@ -105,3 +105,10 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .cab-overlay.hidden { display: none; }
 .sunblind { position: absolute; top: 0; left: 10%; right: 10%; height: 22px; background: rgba(15, 20, 28, 0.42); border-bottom: 2px solid rgba(255,255,255,0.16); border-radius: 0 0 6px 6px; }
 .wiper-arm { position: absolute; bottom: -8px; left: 48%; width: 4px; height: 42%; background: rgba(18, 22, 28, 0.52); transform-origin: bottom center; transform: rotate(-34deg); border-radius: 3px; }
+
+.cab-pillar-l { position: absolute; top: 0; bottom: 0; left: 0; width: 22px; background: linear-gradient(90deg, rgba(226,232,240,0.22), transparent); transform: skewX(-4deg); transform-origin: top left; }
+.cab-pillar-r { position: absolute; top: 0; bottom: 0; right: 0; width: 22px; background: linear-gradient(270deg, rgba(226,232,240,0.22), transparent); transform: skewX(4deg); transform-origin: top right; }
+.cab-desk { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: linear-gradient(180deg, rgba(64,66,70,0.55), rgba(20,24,30,0.88)); border-top: 2px solid rgba(255,255,255,0.16); display: flex; justify-content: space-between; align-items: center; padding: 0 18px; }
+.cab-mon { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 5px; background: rgba(12,18,28,0.85); border: 1px solid rgba(36,150,223,0.45); font-size: 9px; font-weight: 800; color: #7dd3fc; }
+.cab-mon small { color: #86efac; font-size: 8px; }
+.cab-hood { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: rgba(226,232,240,0.55); }

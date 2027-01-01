@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=4';
-import { TrainPhysics } from './physics/trainPhysics.js?v=4';
-import { RailSound } from './audio/sound.js?v=4';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=4';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=5';
+import { TrainPhysics } from './physics/trainPhysics.js?v=5';
+import { RailSound } from './audio/sound.js?v=5';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 
@@ -145,7 +145,7 @@ function startGame() {
   state.doorRatio = 0;
   state.activeDoorSt = null;
   state.oncoming = null;
-  state.nextOncTimer = 7 + Math.random() * 6;
+  state.nextOncTimer = 14 + Math.random() * 10;
   sound.resetPos(0);
   $('lobby').classList.add('hidden');
   $('resultModal').classList.add('hidden');
@@ -174,7 +174,7 @@ function updateOncoming(dt) {
   }
   if (dist < -105) {
     state.oncoming = null;
-    state.nextOncTimer = 11 + Math.random() * 12;
+    state.nextOncTimer = 26 + Math.random() * 18;
     world.updateOncoming(null);
   } else {
     world.updateOncoming(state.oncoming);
@@ -282,7 +282,8 @@ $('btnDoor').onclick = toggleDoors;
 $('btnLight').onclick = () => { state.headlightOn = !state.headlightOn; $('btnLight').classList.toggle('active', state.headlightOn); };
 $('btnAtc').onclick = () => { physics.atcOn = !physics.atcOn; $('btnAtc').classList.toggle('active', physics.atcOn); };
 $('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 송출'); };
-$('btnCam').onclick = () => { state.cameraMode = state.cameraMode === 0 ? 1 : 0; $('btnCam').textContent = state.cameraMode === 0 ? '운전석' : '전면뷰'; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
+const CAM_NAMES = ['운전석', '전면뷰', '저시점', '측면뷰'];
+$('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 4; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
 $('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
 $('btnRestart').onclick = startGame;
 function togglePause(forceState) {
