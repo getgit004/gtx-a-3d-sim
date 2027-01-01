@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=8';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=9';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -13,8 +13,9 @@ import {
   createWallLightConeTexture,
   createGreenGlowTexture,
   createWoodCeilingTexture,
-  createPsdDoorTexture
-} from './textures.js?v=8';
+  createPsdDoorTexture,
+  createPsdFixedGlassTexture
+} from './textures.js?v=9';
 
 export function buildTrackProfile() {
   const step = 10;
@@ -128,49 +129,27 @@ function buildSingleCar(isFront, mats) {
   car.add(bogie);
 
   if (isFront) {
-    // 실제 EMU-180 유선형 경사 노즈콘 (ExtrudeGeometry 측면 단면 압출!)
-    const noseShape = new THREE.Shape();
-    noseShape.moveTo(0, 0.52);        // 하부 스커트 앞
-    noseShape.lineTo(1.9, 0.52);      // 하부 뒷면 (차체 접합)
-    noseShape.lineTo(1.9, 3.74);      // 지붕 뒷면
-    noseShape.lineTo(1.15, 3.74);     // 지붕 앞 곡률 시작
-    noseShape.quadraticCurveTo(0.45, 3.68, 0.12, 2.85); // 이마 라운딩
-    noseShape.lineTo(-0.38, 1.45);    // 전면 경사 유리창
-    noseShape.quadraticCurveTo(-0.56, 0.92, -0.32, 0.52); // 범퍼 노즈 팁
-    noseShape.closePath();
-
-    const noseGeo = new THREE.ExtrudeGeometry(noseShape, {
-      depth: 2.94,
-      bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.06,
-      bevelSegments: 3
-    });
-    // X->Z 회전, depth 중심 정렬해서 -Z 방향으로 뻗게 배치
-    noseGeo.translate(0, 0, -1.47);
-    noseGeo.rotateY(Math.PI * 0.5);
-    const noseMesh = new THREE.Mesh(noseGeo, mats.blueEnd);
-    noseMesh.position.set(0, 0, -11.4);
-    car.add(noseMesh);
-
-    // 전면 블랙 사다리꼴 마스크 + 전면 유리/A019/LED 전조등 텍스처 패치
-    const maskPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.68, 2.48),
-      mats.front
+    // 차체(z=-9.65)에 100% 밀착되는 깔끔한 유선형 경사 노즈콘 (축 틀어짐 제로!)
+    const noseBody = new THREE.Mesh(
+      new THREE.BoxGeometry(3.04, 3.05, 1.55),
+      [mats.blueEnd, mats.blueEnd, mats.roof, mats.dark, mats.blueEnd, mats.front]
     );
-    maskPlane.position.set(0, 2.18, -11.82);
-    maskPlane.rotation.y = Math.PI;
-    maskPlane.rotation.x = -0.34;
-    car.add(maskPlane);
+    noseBody.position.set(0, 2.08, -10.35);
+    noseBody.rotation.x = 0.14;
+    car.add(noseBody);
 
-    // 하부 회색 스커트 + 밀착식 자동연결기
-    const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.72), mats.dark);
-    coupler.position.set(0, 0.80, -12.05);
+    // 하부 회색 범퍼 스커트 + 중앙 밀착식 자동연결기
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.56, 1.25), mats.dark);
+    skirt.position.set(0, 0.68, -10.45);
+    car.add(skirt);
+
+    const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.72), mats.dark);
+    coupler.position.set(0, 0.76, -11.35);
     car.add(coupler);
 
     // 실제 전조등 포인트 라이트 (터널 앞을 밝힘!)
     const ptLight = new THREE.PointLight(0xfff4d6, 28, 56, 1.35);
-    ptLight.position.set(0, 1.85, -13.4);
+    ptLight.position.set(0, 1.85, -12.6);
     car.add(ptLight);
   }
 
@@ -327,7 +306,7 @@ export function createWorld(canvas, profile) {
     Math.ceil(tunnelSteps.length / 3) * 2
   );
   const armInst = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.10, 0.10, 2.2),
+    new THREE.BoxGeometry(0.12, 0.12, 1.35),
     steelMat,
     tunnelSteps.length * 2
   );
@@ -354,11 +333,11 @@ export function createWorld(canvas, profile) {
         hazardInst.setMatrixAt(hi++, dummy.matrix);
       }
     }
-    // 천장 V자형 강체전차선 행거
-    for (const side of [-1, 1]) {
-      dummy.position.set(s.x + nx * (MID + side * 0.9), s.y + 5.7, z + nz * (MID + side * 0.9));
+    // 각 선로 정중앙(0, OPP) 강체전차선 수직 행거 (터널 천장 직결!)
+    for (const tc of [0, OPP]) {
+      dummy.position.set(s.x + nx * tc, s.y + 5.78, z + nz * tc);
       dummy.rotation.order = 'YXZ';
-      dummy.rotation.set(0, s.yaw, side * 0.65);
+      dummy.rotation.set(Math.PI * 0.5, s.yaw, 0); // 길이 2.2m 축을 수직으로 -> y=5.18..6.38 연결!
       dummy.updateMatrix();
       armInst.setMatrixAt(ai++, dummy.matrix);
     }
@@ -381,7 +360,7 @@ export function createWorld(canvas, profile) {
     map: greenGlowTex, transparent: true, opacity: 0.88,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
-  const gGlowCount = Math.ceil(tunnelSteps.length / 8);
+  const gGlowCount = Math.max(1, Math.ceil(tunnelSteps.length / 36));
   const gGlowInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.9, 1.9), greenGlowMat, gGlowCount);
 
   // 콘크리트 아치 리브 (속도감/원근감 극대화!)
@@ -401,26 +380,28 @@ export function createWorld(canvas, profile) {
       dummy.updateMatrix();
       coneInst.setMatrixAt(ci++, dummy.matrix);
     }
-    if (k % 8 === 0 && ggi < gGlowCount) {
-      const sigX = s.x + nx * 1.95;
-      const sigZ = z + nz * 1.95;
-      // 실제 블랙 하우징 3D 철도 신호기 (기둥 + 후드 + 녹색 렌즈!)
+    if (k > 6 && k % 36 === 0 && ggi < gGlowCount) {
+      // 실제 터널 옆면 벽걸이형 블록 신호기 (~650m 간격, 기둥 없음!)
+      const wallLat = 3.28;
+      const sigX = s.x + nx * wallLat;
+      const sigZ = z + nz * wallLat;
       const sigGroup = new THREE.Group();
-      sigGroup.position.set(sigX, s.y, sigZ);
+      sigGroup.position.set(sigX, s.y + 3.45, sigZ);
       sigGroup.rotation.y = s.yaw;
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.2, 6), steelMat);
-      mast.position.set(0, 2.1, 0);
-      sigGroup.add(mast);
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.92, 0.34), new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.6 }));
-      hood.position.set(0, 4.15, 0);
+      // 벽 고정 브래킷
+      const brk = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.16, 0.16), steelMat);
+      brk.position.set(0.32, 0, 0);
+      sigGroup.add(brk);
+      // 블랙 하우징 후드
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.88, 0.32), new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.6 }));
       sigGroup.add(hood);
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), new THREE.MeshBasicMaterial({ color: 0x22ff77 }));
-      lens.position.set(0, 4.25, -0.18);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.13, 12), new THREE.MeshBasicMaterial({ color: 0x22ff77 }));
+      lens.position.set(0, 0.14, -0.17);
       lens.rotation.y = Math.PI;
       sigGroup.add(lens);
       scene.add(sigGroup);
 
-      dummy.position.set(sigX, s.y + 4.25, sigZ - 0.22);
+      dummy.position.set(sigX, s.y + 3.59, sigZ - 0.22);
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(0, s.yaw, 0);
       dummy.updateMatrix();
@@ -531,7 +512,7 @@ export function createWorld(canvas, profile) {
     const doors = [];
     const paxList = [];
     const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.92, roughness: 0.22, metalness: 0.35 });
-    const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('PSD', false), transparent: true, opacity: 0.86, roughness: 0.22, metalness: 0.35 });
+    const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.82, roughness: 0.18, metalness: 0.42 });
     const coatColors = [0x1e293b, 0x334155, 0x7c2d12, 0x1e3a8a, 0x4c1d95, 0x374151, 0x991b1b, 0x0f766e];
     for (const sideCfg of [{ x: 1.98, anim: true }, { x: OPP - 1.98, anim: false }]) {
       const psdBand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.30, len), magentaMat);

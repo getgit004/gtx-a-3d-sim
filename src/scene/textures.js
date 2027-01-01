@@ -433,3 +433,32 @@ export function createPsdDoorTexture(doorNum = '7-2', isSliding = true) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * 스크린도어 고정 유리벽 전용 텍스처 (가로 늘어남/문 스티커 중복 제로!)
+ */
+export function createPsdFixedGlassTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(20, 26, 34, 0.52)';
+  g.fillRect(0, 0, 512, 256);
+
+  // 수직 알루미늄 멀리언 (4칸 균등 분할)
+  g.fillStyle = '#cbd5e1';
+  for (let x = 0; x <= 512; x += 128) {
+    g.fillRect(x - 4, 0, 8, 256);
+  }
+  // 상단 핑크-마젠타 / 하단 실버 프레임
+  g.fillStyle = '#c86da8';
+  g.fillRect(0, 0, 512, 12);
+  g.fillStyle = '#cbd5e1';
+  g.fillRect(0, 240, 512, 16);
+  // 중앙 적색 안전선
+  g.fillStyle = '#dc2626';
+  g.fillRect(0, 178, 512, 6);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

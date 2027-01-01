@@ -119,3 +119,8 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .gauge-mid { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .air-row { display: flex; gap: 10px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .air-row b { color: #f1f5f9; }
+
+.cab-desk { height: 34px !important; background: linear-gradient(180deg, rgba(58,62,68,0.68), rgba(18,22,28,0.92)) !important; border-top: 2px solid rgba(203,213,225,0.22) !important; }
+.cab-mon.cctv { gap: 5px; }
+.cctv-grid { display: grid; grid-template-columns: 8px 8px; gap: 2px; }
+.cctv-grid i { width: 8px; height: 6px; background: linear-gradient(135deg, #475569, #1e293b); border: 1px solid #94a3b8; display: block; border-radius: 1px; }

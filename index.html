@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>GTX-A 3D 대심도 시뮬레이터</title>
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
   <script type="importmap">
   {
     "imports": {
@@ -23,9 +23,12 @@
         <div class="cab-pillar-r"></div>
         <div class="sunblind"></div>
         <div class="cab-desk">
-          <div class="cab-mon left"><span>CCTV</span><small>PSD OK</small></div>
-          <div class="cab-hood"><span>TVM430 / ATP</span></div>
-          <div class="cab-mon right"><span>TCMS</span><small>EMU-180</small></div>
+          <div class="cab-mon cctv">
+            <div class="cctv-grid"><i></i><i></i><i></i><i></i></div>
+            <span>CCTV</span>
+          </div>
+          <div class="cab-hood"><span>GTX-A · EMU-180</span></div>
+          <div class="cab-mon right"><span>TCMS</span><small>정상</small></div>
         </div>
       </div>
       <div class="hud-top">
@@ -82,7 +85,7 @@
 
     <div class="modal" id="lobby">
       <div class="card">
-        <div class="badge">Three.js WebGL · GTX-A V8</div>
+        <div class="badge">Three.js WebGL · GTX-A V9</div>
         <h1>GTX-A 대심도 3D</h1>
         <p>국가철도공단 공식 철도거리표 · 좌측통행 고증 · TBM 대심도 터널 · Animated 스크린도어</p>
         <div class="spec-list">
@@ -122,6 +125,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=8"></script>
+  <script type="module" src="src/main.js?v=9"></script>
 </body>
 </html>
