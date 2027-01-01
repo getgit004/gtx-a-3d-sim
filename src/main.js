@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=16';
-import { TrainPhysics } from './physics/trainPhysics.js?v=16';
-import { RailSound } from './audio/sound.js?v=16';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=16';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=17';
+import { TrainPhysics } from './physics/trainPhysics.js?v=17';
+import { RailSound } from './audio/sound.js?v=17';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=17';
 
 const $ = (id) => document.getElementById(id);
 
@@ -89,7 +89,7 @@ const state = {
   atoOn: false,
   atoDoorTimer: 0,
   atoHoldTimer: 0,
-  extOrbit: { yaw: 0.42, pitch: 0.14, dist: 16.5, dragging: false, lastX: 0, lastY: 0 },
+  extOrbit: { yaw: 1.05, pitch: 0.16, dist: 18.0, dragging: false, lastX: 0, lastY: 0 },
   swayX: 0,
   swayZ: 0,
   lastNotch: 0,
@@ -567,9 +567,9 @@ function drawCabConsole(speedKmh, limitKmh, sigSys, over, nextStName) {
       g.fillText(lbl, cx + 2, 45);
     });
     g.fillStyle = '#cbd5e1'; g.font = '700 9px sans-serif';
-    g.fillText(`전압: 25.0 kV   속도: ${Math.round(speedKmh)} km/h`, 6, 72);
+    g.fillText(`전압: 25.0 kV   속도: ${Math.round(speedKmh)} km/h`, 6, 68);
     g.fillStyle = physics.doorsOpen ? '#fbbf24' : '#4ade80';
-    g.fillText(`출입문: ${physics.doorsOpen ? 'OPEN' : 'CLOSED'}   신호: ${sigSys.startsWith('ATC') ? 'ATC' : 'ATP'}`, 6, 90);
+    g.fillText(`출입문: ${physics.doorsOpen ? 'OPEN' : 'CLOSED'}   신호: ${sigSys.startsWith('ATC') ? 'ATC' : 'ATP'}`, 6, 84);
   }
   // 4) HITACHI 파란 원형 ATP / TVM430 모니터 (IMG_0745/0746!)
   const catp = document.getElementById('cabAtp');
@@ -638,8 +638,8 @@ function drawComfort3D(cf) {
 
   const sx = state.swayX || 0;
   const sz = state.swayZ || 0;
-  const px = cx + sx * 26;
-  const py = cy + 6 + sz * 9;
+  const px = Math.max(16, Math.min(w - 16, cx + sx * 20));
+  const py = Math.max(18, Math.min(h - 10, cy + 4 + sz * 7));
   const col = cf >= 80 ? '#4ade80' : cf >= 55 ? '#facc15' : cf >= 30 ? '#fb923c' : '#f87171';
 
   // 진자 선 + 입체 쉐이딩 승객 구체

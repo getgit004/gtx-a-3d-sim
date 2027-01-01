@@ -224,3 +224,9 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
   .console { flex: 0 0 250px !important; height: 100dvh !important; grid-template-columns: 1fr 74px !important; overflow-y: auto !important; border-top: none !important; border-left: 2px solid var(--gtx) !important; }
   .n-btn { min-height: 28px !important; height: 28px !important; }
 }
+
+/* V17: 우측 상단 쾌적도 & 하단 노치 오른쪽 2px 잘림 완전 해결! */
+.comfort-box { right: 8px !important; width: 108px !important; box-sizing: border-box !important; }
+.console { padding-left: 6px !important; padding-right: 10px !important; width: 100% !important; box-sizing: border-box !important; grid-template-columns: minmax(0, 1fr) 68px !important; }
+.ctrl { width: 68px !important; box-sizing: border-box !important; overflow: hidden !important; }
+.cab-desk { width: 100% !important; box-sizing: border-box !important; }

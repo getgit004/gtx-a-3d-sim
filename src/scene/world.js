@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=16';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=17';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=16';
+} from './textures.js?v=17';
 
 
 function buildGtxBogie() {
@@ -23,8 +23,8 @@ function buildGtxBogie() {
   const steelDark = new THREE.MeshStandardMaterial({ color: 0x16191e, metalness: 0.7, roughness: 0.38 });
   const wheelMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.85, roughness: 0.25 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.82, roughness: 0.28 }); // IMG_0755 금색 액슬캡!
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.36, 3.2), steelDark);
-  frame.position.set(0, 0.62, 0); b.add(frame);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.30, 3.2), steelDark);
+  frame.position.set(0, 0.56, 0); b.add(frame);
   // 좌/우 에어스프링 벨로우즈
   for (const sx of [-0.95, 0.95]) {
     const airS = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.28, 12), steelDark);
@@ -42,7 +42,7 @@ function buildGtxBogie() {
       wh.position.set(ax, 0.43, az); b.add(wh);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), goldMat);
       cap.rotation.z = Math.PI * 0.5;
-      cap.position.set(ax * 1.28, 0.43, az); b.add(cap);
+      cap.position.set(ax * 1.48, 0.43, az); b.add(cap);
     }
   }
   return b;
@@ -283,6 +283,11 @@ export function createWorld(canvas, profile) {
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.14, 1.55, OPP - 3.45, 4.0), steelMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, 3.68, 4.0), steelMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, OPP - 3.68, 4.0), steelMat));
+
+  // V17: 양 선로 상부 연속 강체전차선 알루미늄 빔 (DoubleSide — 아래/위 어느 시점에서도 100% 선명!)
+  const catBeamMat = new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.78, roughness: 0.25, side: THREE.DoubleSide, emissive: 0x1e242c, emissiveIntensity: 0.35 });
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.26, 5.18, 0, 4.0), catBeamMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.26, 5.18, OPP, 4.0), catBeamMat));
 
   // 4. NATM 본선 아치 터널 — V15: 정거장 구간 완전히 비우고 터널 구간만 각각 생성!
   const natmMat = new THREE.MeshStandardMaterial({
@@ -529,7 +534,6 @@ export function createWorld(canvas, profile) {
     const st = GTX_A_STATIONS[stIdx];
     const prevSt = stIdx > 0 ? GTX_A_STATIONS[stIdx - 1] : null;
     const nextSt = stIdx < GTX_A_STATIONS.length - 1 ? GTX_A_STATIONS[stIdx + 1] : null;
-    if (st.z === 0) continue;
     const s = profile.sample(st.z);
     const stGroup = new THREE.Group();
     stGroup.position.set(s.x, s.y, st.z);
@@ -640,13 +644,17 @@ export function createWorld(canvas, profile) {
     // 양측 풀스크린도어 (IMG_0747/0748 실사 텍스처 + 대기 승객!)
     const doors = [];
     const paxList = [];
-    const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.92, roughness: 0.22, metalness: 0.35 });
-    const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.82, roughness: 0.18, metalness: 0.42 });
+    const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.96, roughness: 0.22, metalness: 0.35 });
+    const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.90, roughness: 0.22, metalness: 0.42 });
     const coatColors = [0x1e293b, 0x334155, 0x7c2d12, 0x1e3a8a, 0x4c1d95, 0x374151, 0x991b1b, 0x0f766e];
     for (const sideCfg of [{ x: 1.98, anim: true }, { x: OPP - 1.98, anim: false }]) {
       const psdHeaderMat = new THREE.MeshBasicMaterial({ map: createPsdHeaderBannerTexture(st, prevSt, nextSt) });
       const psdBand = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, len), psdHeaderMat);
       psdBand.position.set(sideCfg.x, 4.02, zCenter);
+      // V17: PSD 상단 천장 틈 0.86m 완전 봉합 화이트 마감벽!
+      const psdSoffit = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, len), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55 }));
+      psdSoffit.position.set(sideCfg.x, 4.82, zCenter);
+      stGroup.add(psdSoffit);
       stGroup.add(psdBand);
 
       const redLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, len), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
@@ -773,7 +781,8 @@ export function createWorld(canvas, profile) {
   // V12: 내 열차 4량 외부 편성 (열차 밖 시점 전용!)
   const playerCars = [];
   for (let i = 0; i < 4; i++) {
-    const pCar = buildSingleCar(i === 0, trainMats);
+    const pCar = buildSingleCar(i === 0 || i === 3, trainMats);
+    if (i === 3) pCar.scale.z = -1;
     const b1 = buildGtxBogie(); b1.position.set(0, 0, 5.8); pCar.add(b1);
     const b2 = buildGtxBogie(); b2.position.set(0, 0, -5.8); pCar.add(b2);
     pCar.visible = false;
@@ -784,7 +793,7 @@ export function createWorld(canvas, profile) {
   // V12: 객실 내부 3D 모델 (객실 안 시점 전용!)
   const interiorCabin = new THREE.Group();
   const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.72 }));
-  cabFloor.position.set(0, 1.18, 0); interiorCabin.add(cabFloor);
+  cabFloor.position.set(0, 1.22, 0); interiorCabin.add(cabFloor);
   const cabCeil = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }));
   cabCeil.position.set(0, 3.38, 0); interiorCabin.add(cabCeil);
   const cabLed = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 14), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
@@ -823,6 +832,24 @@ export function createWorld(canvas, profile) {
   const bulkBlue = new THREE.MeshStandardMaterial({ color: 0x6ea8d9, roughness: 0.62 });
   const gangGlass = new THREE.MeshStandardMaterial({ color: 0x0f172a, transparent: true, opacity: 0.55, roughness: 0.2, metalness: 0.6 });
   const wallTrim = new THREE.MeshStandardMaterial({ color: 0xdce2e8, roughness: 0.55 });
+  const winFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.45, metalness: 0.35 });
+  const winGlassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, transparent: true, opacity: 0.24, roughness: 0.1, metalness: 0.5 });
+  const strapMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  // V17: 세로 창틀 기둥(mullion) + 반투명 유리 + 삼각 손잡이 + 천장 중앙 송풍구!
+  for (let wz = -6.0; wz <= 6.0; wz += 3.0) {
+    for (const sx of [-1.36, 1.36]) {
+      const winMullion = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.12, 0.28), winFrameMat);
+      winMullion.position.set(sx, 2.48, wz); interiorCabin.add(winMullion);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.02, 2.65), winGlassMat);
+      pane.position.set(sx, 2.48, wz + 1.4); interiorCabin.add(pane);
+    }
+    for (const sx of [-0.68, 0.68]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.03), strapMat);
+      strap.position.set(sx, 2.66, wz); interiorCabin.add(strap);
+    }
+  }
+  const acDuct = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.10, 15.6), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.65 }));
+  acDuct.position.set(0, 3.24, 0); interiorCabin.add(acDuct);
   for (const bz of [-8.0, 8.0]) {
     const bulk = new THREE.Mesh(new THREE.BoxGeometry(2.86, 2.34, 0.16), bulkBlue);
     bulk.position.set(0, 2.30, bz); interiorCabin.add(bulk);
@@ -878,7 +905,7 @@ export function createWorld(canvas, profile) {
       const os = profile.sample(cz);
       const nx = Math.cos(os.yaw), nz = -Math.sin(os.yaw);
       car.position.set(os.x + nx * OPP, os.y, cz + nz * OPP);
-      car.rotation.set(-os.pitch, os.yaw, 0);
+      car.rotation.set(os.pitch, os.yaw, 0);
     }
   }
 
@@ -904,10 +931,10 @@ export function createWorld(canvas, profile) {
       const pc = playerCars[i];
       pc.visible = isExterior;
       if (isExterior) {
-        const pz = Math.max(10, z - i * 19.9);
-        const ps = profile.sample(pz);
+        const pz = z - i * 19.9;
+        const ps = profile.sample(Math.max(0, pz));
         pc.position.set(ps.x, ps.y, pz);
-        pc.rotation.set(-ps.pitch, ps.yaw + Math.PI, 0);
+        pc.rotation.set(ps.pitch, ps.yaw + Math.PI, 0);
       }
     }
 
@@ -918,11 +945,14 @@ export function createWorld(canvas, profile) {
       camera.lookAt(ls.x, ls.y + 2.44, lz);
       camera.fov = 60 + (speed / 180) * 6;
     } else if (isInterior) {
-      // 1: 객실 안 (스카이블루 시트·소화기·손잡이·LCD 중앙 통로 뷰!)
-      camera.position.set(s.x + sx * 0.5, s.y + 2.38 + sy * 0.5, z - 6.2);
-      const lz = z + 18, ls = profile.sample(lz);
-      camera.lookAt(ls.x, ls.y + 2.18, lz);
-      camera.fov = 72;
+      // 1: 객실 안 (커브에서도 절대 이탈 안 하는 로컬 회전 좌표!)
+      const offZ = -6.0;
+      const cx = s.x + Math.sin(s.yaw) * offZ;
+      const cz = z + Math.cos(s.yaw) * offZ;
+      camera.position.set(cx, s.y + 2.38 + sy * 0.3, cz);
+      const lookZ = 14.0;
+      camera.lookAt(s.x + Math.sin(s.yaw) * lookZ, s.y + 2.22, z + Math.cos(s.yaw) * lookZ);
+      camera.fov = 70;
     } else {
       // 2: 열차 밖 자유 360° 궤도 카메라 (드래그 회전 + 휠 줌!)
       const yaw = extOrbit ? extOrbit.yaw : 0.42;
@@ -939,7 +969,7 @@ export function createWorld(canvas, profile) {
     }
 
     camera.updateProjectionMatrix();
-    headlight.intensity = headlightOn ? 125 : 0;
+    headlight.intensity = (headlightOn && isCab) ? 125 : 0;
     renderer.render(scene, camera);
     return s;
   }
