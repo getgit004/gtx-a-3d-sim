@@ -155,3 +155,26 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
   .cab-air { width: 46px; height: 46px; }
   .lever-slot { height: 50px; }
 }
+
+/* V12: 계기판-조작키 겹침 완전 해결! */
+#app { display: flex !important; flex-direction: column !important; height: 100dvh !important; overflow: hidden !important; }
+.viewport { flex: 1 1 auto !important; min-height: 0 !important; position: relative !important; overflow: hidden !important; }
+.console { flex: 0 0 auto !important; position: relative !important; z-index: 20 !important; max-height: 225px !important; padding: 6px 8px calc(6px + var(--safe-b)) !important; }
+.cab-desk { height: 92px !important; padding: 4px 5px !important; }
+.cab-pod { height: 82px !important; }
+.cab-wiper { bottom: 90px !important; }
+@media (max-width: 520px) {
+  .console { max-height: 196px !important; }
+  .cab-desk { height: 78px !important; }
+  .cab-pod { height: 68px !important; }
+  .cab-wiper { bottom: 76px !important; }
+}
+
+/* V12: BVE5 스타일 우측 상단 승객 쾌적도 지수 표! */
+.comfort-box { position: absolute; top: calc(var(--safe-t) + 46px); right: 10px; z-index: 12; width: 112px; padding: 6px 8px; border-radius: 10px; background: rgba(9, 13, 22, 0.80); border: 1px solid rgba(148, 163, 184, 0.35); backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+.cf-h { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #cbd5e1; margin-bottom: 4px; }
+.cf-h b { font-size: 12px; color: #4ade80; }
+.cf-bar { width: 100%; height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; margin-bottom: 3px; }
+.cf-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.2s, background 0.2s; }
+.cf-tag { font-size: 10px; font-weight: 800; color: #4ade80; text-align: right; }
+.toast { top: calc(var(--safe-t) + 106px) !important; }

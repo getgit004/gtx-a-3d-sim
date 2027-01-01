@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=11';
-import { TrainPhysics } from './physics/trainPhysics.js?v=11';
-import { RailSound } from './audio/sound.js?v=11';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=11';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=12';
+import { TrainPhysics } from './physics/trainPhysics.js?v=12';
+import { RailSound } from './audio/sound.js?v=12';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 
@@ -85,6 +85,8 @@ const state = {
   cameraMode: 0,
   headlightOn: true,
   passShock: 0,
+  comfort: 100,
+  lastNotch: 0,
   oncoming: null,
   nextOncTimer: 9,
   stations: GTX_A_STATIONS.map((s) => ({ ...s, done: false })),
@@ -238,7 +240,8 @@ function updateOncoming(dt) {
   const dist = state.oncoming.z - physics.z;
   if (!state.oncoming.shocked && dist < 8 && dist > -8) {
     state.oncoming.shocked = true;
-    state.passShock = 0.08 + (physics.speed / 180) * 0.07;
+    state.passShock = 0.035 + (physics.speed / 180) * 0.04;
+    if (sound.playPassingWhoosh) sound.playPassingWhoosh(physics.speed + state.oncoming.speed);
     sound.playBrakeHiss(0.42);
   }
   if (dist < -105) {
@@ -315,6 +318,23 @@ function loop(ts) {
     state.lastSigSys = sigSys;
     $('atcTag').textContent = over ? `${sigSys} 과속` : (physics.atcOn ? `${sigSys} 정상` : `${sigSys} 해제`);
     $('btnAtc').textContent = physics.z >= 14600 ? 'ATC' : 'ATP';
+        // V12: BVE5 스타일 승객 쾌적도 실시간 계산!
+    const notchJump = Math.abs(physics.notch - (state.lastNotch ?? 0));
+    state.lastNotch = physics.notch;
+    if (notchJump >= 3) state.comfort = Math.max(0, (state.comfort ?? 100) - notchJump * 2.6);
+    if (physics.notch <= -4 && physics.speed > 15) state.comfort = Math.max(0, (state.comfort ?? 100) - 10 * dt);
+    if (over) state.comfort = Math.max(0, (state.comfort ?? 100) - 6.5 * dt);
+    if (!over && physics.notch >= -2 && physics.notch <= 3) state.comfort = Math.min(100, (state.comfort ?? 100) + 1.8 * dt);
+    const cf = Math.round(state.comfort ?? 100);
+    const cfEl = $('comfortVal'), cfFill = $('comfortFill'), cfTag = $('comfortTag');
+    if (cfEl) cfEl.textContent = cf + '%';
+    if (cfFill) {
+      cfFill.style.width = cf + '%';
+      const col = cf >= 80 ? '#4ade80' : cf >= 55 ? '#facc15' : cf >= 30 ? '#fb923c' : '#f87171';
+      cfFill.style.background = col;
+      if (cfEl) cfEl.style.color = col;
+      if (cfTag) { cfTag.style.color = col; cfTag.textContent = cf >= 80 ? '쾌적' : cf >= 55 ? '보통' : cf >= 30 ? '주의' : '불쾌'; }
+    }
     drawAtpDial(physics.speed, limit, sigSys, over);
     if (state.cameraMode === 0) drawCabConsole(physics.speed, limit, sigSys, over, ns ? ns.st.name : '동탄');
     $('atcTag').className = 'atc-tag' + (over ? ' over' : '');
@@ -353,8 +373,8 @@ $('btnDoor').onclick = toggleDoors;
 $('btnLight').onclick = () => { state.headlightOn = !state.headlightOn; $('btnLight').classList.toggle('active', state.headlightOn); };
 $('btnAtc').onclick = () => { physics.atcOn = !physics.atcOn; $('btnAtc').classList.toggle('active', physics.atcOn); };
 $('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 송출'); };
-const CAM_NAMES = ['운전석', '전면뷰', '저시점', '측면뷰'];
-$('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 4; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
+const CAM_NAMES = ['운전석', '전면뷰', '저시점', '측면뷰', '객실 안', '열차 밖'];
+$('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 6; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
 $('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
 $('btnRestart').onclick = startGame;
 $('btnRev').onclick = () => {

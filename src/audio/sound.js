@@ -102,10 +102,11 @@ export class RailSound {
     this.windG.gain.setTargetAtTime(wVol, now, 0.08);
     this.windF.frequency.setTargetAtTime(160 + v * 1.9, now, 0.12);
 
-    // SiC-VVVF 인버터
-    const freq = v < 36 ? 580 + v * 11 : 260 + v * 4.4;
-    const active = notch !== 0 && v > 1.5 && v < 165;
-    const vVol = active ? Math.min(0.09, (Math.abs(notch) / 4) * 0.08 * (1 - v / 180)) : 0;
+    // SiC-VVVF 다단 인버터 구동음 (현대로템 EMU-180 스타일 3단 상승음!)
+    const freq = v < 18 ? 310 + v * 26 : v < 42 ? 520 + (v - 18) * 14 : v < 85 ? 410 + (v - 42) * 8.5 : 320 + v * 3.1;
+    const active = notch !== 0 && v > 1.0 && v < 190;
+    const effort = notch > 0 ? notch / 4 : Math.abs(notch) / 5;
+    const vVol = active ? Math.min(0.11, 0.028 + effort * 0.072 * Math.max(0.18, 1 - v / 205)) : 0;
     this.vOsc1.frequency.setTargetAtTime(freq, now, 0.06);
     this.vOsc2.frequency.setTargetAtTime(freq * 1.498, now, 0.06);
     this.vF.frequency.setTargetAtTime(freq * 1.8, now, 0.08);
@@ -217,6 +218,42 @@ export class RailSound {
     o.connect(g).connect(this.master);
     o.start(now);
     o.stop(now + 0.05);
+  }
+
+
+  playPassingWhoosh(relSpeedKmh = 300) {
+    if (!this.ready || this.muted || !this.noiseBuf) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.95;
+    const inten = Math.min(0.42, 0.16 + (relSpeedKmh / 360) * 0.24);
+    // 1) 부드러운 공기역학적 도플러 풍압음 (쉬이이이잉—후우웅!)
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 1.6;
+    bp.frequency.setValueAtTime(140, now);
+    bp.frequency.exponentialRampToValueAtTime(760, now + 0.26);
+    bp.frequency.exponentialRampToValueAtTime(110, now + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(inten, now + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    s.connect(bp).connect(g).connect(this.master);
+    s.start(now);
+    s.stop(now + dur + 0.04);
+    // 2) 부드러운 저주파 터널 기압 파동 (딱밤 소리 X, 묵직한 우웅!)
+    const sub = this.ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(72, now + 0.12);
+    sub.frequency.exponentialRampToValueAtTime(38, now + 0.58);
+    const sg = this.ctx.createGain();
+    sg.gain.setValueAtTime(0.001, now + 0.12);
+    sg.gain.linearRampToValueAtTime(0.18, now + 0.24);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+    sub.connect(sg).connect(this.master);
+    sub.start(now + 0.12);
+    sub.stop(now + 0.66);
   }
 
   resetPos(z = 0) { this.lastJoint = z; }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=11';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=12';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=11';
+} from './textures.js?v=12';
 
 export function buildTrackProfile() {
   const step = 10;
@@ -682,6 +682,40 @@ export function createWorld(canvas, profile) {
     scene.add(car);
     oncomingCars.push(car);
   }
+
+  // V12: 내 열차 4량 외부 편성 (열차 밖 시점 전용!)
+  const playerCars = [];
+  for (let i = 0; i < 4; i++) {
+    const pCar = buildSingleCar(i === 0, trainMats);
+    pCar.visible = false;
+    scene.add(pCar);
+    playerCars.push(pCar);
+  }
+
+  // V12: 객실 내부 3D 모델 (객실 안 시점 전용!)
+  const interiorCabin = new THREE.Group();
+  const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.72 }));
+  cabFloor.position.set(0, 1.18, 0); interiorCabin.add(cabFloor);
+  const cabCeil = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }));
+  cabCeil.position.set(0, 3.38, 0); interiorCabin.add(cabCeil);
+  const cabLed = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 14), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+  cabLed.position.set(0, 3.28, 0); interiorCabin.add(cabLed);
+  // 좌·우 손잡이 봉 & 보라-스카이블루 시트
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.25 });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x4b5d8a, roughness: 0.78 });
+  for (const sx of [-1.05, 1.05]) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 13.5), seatMat);
+    seat.position.set(sx, 1.52, 0); interiorCabin.add(seat);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 14, 8), poleMat);
+    bar.rotation.x = Math.PI * 0.5;
+    bar.position.set(sx * 0.65, 2.86, 0); interiorCabin.add(bar);
+    for (let pz = -5; pz <= 5; pz += 2.5) {
+      const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.1, 8), poleMat);
+      vp.position.set(sx * 0.72, 2.25, pz); interiorCabin.add(vp);
+    }
+  }
+  interiorCabin.visible = false;
+  scene.add(interiorCabin);
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth || window.innerWidth);
