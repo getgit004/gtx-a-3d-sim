@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=7';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -9,8 +9,11 @@ import {
   createStationNamePlaque,
   createTransferSignTexture,
   createStopMarkerTexture,
-  createHazardChevronTexture
-} from './textures.js';
+  createHazardChevronTexture,
+  createWallLightConeTexture,
+  createGreenGlowTexture,
+  createWoodCeilingTexture
+} from './textures.js?v=7';
 
 export function buildTrackProfile() {
   const step = 10;
