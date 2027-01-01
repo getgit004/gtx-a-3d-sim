@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=7';
-import { TrainPhysics } from './physics/trainPhysics.js?v=7';
-import { RailSound } from './audio/sound.js?v=7';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=7';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=8';
+import { TrainPhysics } from './physics/trainPhysics.js?v=8';
+import { RailSound } from './audio/sound.js?v=8';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 
@@ -170,7 +170,8 @@ function toggleDoors() {
     sound.playDoor(true);
     const errCm = Math.round(Math.abs(ns.st.z - physics.z) * 100);
     state.stopErrorsCm.push(errCm);
-    toast(`${ns.st.name}역 정차 완료 · 오차 ${(errCm / 100).toFixed(2)}m`);
+    const boardCnt = 48 + Math.floor(Math.random() * 64);
+    toast(`${ns.st.name}역 정차 완료 · 오차 ${(errCm / 100).toFixed(2)}m · 승하차 ${boardCnt}명`);
   } else {
     physics.doorsOpen = false;
     sound.playDoor(false);
@@ -355,6 +356,20 @@ const CAM_NAMES = ['운전석', '전면뷰', '저시점', '측면뷰'];
 $('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 4; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
 $('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
 $('btnRestart').onclick = startGame;
+$('btnRev').onclick = () => {
+  sound.init();
+  if (physics.speed > 1.5) {
+    toast('정차 후에 전진/후진을 전환할 수 있습니다!', 'warn');
+    sound.playWarning();
+    return;
+  }
+  physics.reverser = physics.reverser === 1 ? -1 : 1;
+  $('btnRev').textContent = physics.reverser === 1 ? '전진 F' : '후진 R';
+  $('btnRev').classList.toggle('active', physics.reverser === -1);
+  sound.playClick();
+  toast(physics.reverser === 1 ? '전진(F) 모드' : '후진(R) 모드 — P노치로 후진');
+};
+
 function togglePause(forceState) {
   if (!state.running) return;
   state.paused = typeof forceState === 'boolean' ? forceState : !state.paused;

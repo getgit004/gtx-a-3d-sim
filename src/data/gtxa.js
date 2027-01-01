@@ -12,6 +12,7 @@ export const GTX_A_SPEC = {
   colorHex: '#2496DF',
   magentaHex: '#B83B8E',
   maxSpeed: 180,
+  designMaxSpeed: 198,
   accel: 1.95,
   powerSpeed: 105,
   brakeDecel: 2.05,

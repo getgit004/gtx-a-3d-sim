@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=7';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=8';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -12,8 +12,9 @@ import {
   createHazardChevronTexture,
   createWallLightConeTexture,
   createGreenGlowTexture,
-  createWoodCeilingTexture
-} from './textures.js?v=7';
+  createWoodCeilingTexture,
+  createPsdDoorTexture
+} from './textures.js?v=8';
 
 export function buildTrackProfile() {
   const step = 10;
@@ -363,7 +364,7 @@ export function createWorld(canvas, profile) {
     }
   }
   scene.add(lampInst);
-  scene.add(greenInst);
+  // green dots replaced by proper 3D wayside block signals below
   scene.add(hazardInst);
   scene.add(armInst);
 
@@ -401,7 +402,25 @@ export function createWorld(canvas, profile) {
       coneInst.setMatrixAt(ci++, dummy.matrix);
     }
     if (k % 8 === 0 && ggi < gGlowCount) {
-      dummy.position.set(s.x + nx * (MID + 1.9), s.y + 4.35, z + nz * (MID + 1.9));
+      const sigX = s.x + nx * 1.95;
+      const sigZ = z + nz * 1.95;
+      // 실제 블랙 하우징 3D 철도 신호기 (기둥 + 후드 + 녹색 렌즈!)
+      const sigGroup = new THREE.Group();
+      sigGroup.position.set(sigX, s.y, sigZ);
+      sigGroup.rotation.y = s.yaw;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.2, 6), steelMat);
+      mast.position.set(0, 2.1, 0);
+      sigGroup.add(mast);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.92, 0.34), new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.6 }));
+      hood.position.set(0, 4.15, 0);
+      sigGroup.add(hood);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), new THREE.MeshBasicMaterial({ color: 0x22ff77 }));
+      lens.position.set(0, 4.25, -0.18);
+      lens.rotation.y = Math.PI;
+      sigGroup.add(lens);
+      scene.add(sigGroup);
+
+      dummy.position.set(sigX, s.y + 4.25, sigZ - 0.22);
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(0, s.yaw, 0);
       dummy.updateMatrix();
@@ -462,10 +481,18 @@ export function createWorld(canvas, profile) {
     yR.position.set(OPP - 2.22, 1.17, zCenter);
     stGroup.add(yR);
 
-    // 천장 & 좌/우 역사 외벽 (완전 밀폐!)
-    const ceil = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.45, len), ceilMat);
-    ceil.position.set(MID, 5.75, zCenter);
-    stGroup.add(ceil);
+    // 천장 분리: 열차 주행 구간은 어두운 노출 콘크리트, 승강장 안쪽만 밝은 화이트 인테리어 천장 (IMG_0747!)
+    const trackCeilMat = new THREE.MeshStandardMaterial({ color: 0x262926, roughness: 0.92 });
+    const platCeilMat = new THREE.MeshStandardMaterial({ color: 0xe8ecf0, roughness: 0.45, emissive: 0x24282e, emissiveIntensity: 0.35 });
+    const trackCeil = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.48, len), trackCeilMat);
+    trackCeil.position.set(MID, 5.82, zCenter);
+    stGroup.add(trackCeil);
+    const platCeilL = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.42, len), platCeilMat);
+    platCeilL.position.set(4.98, 5.15, zCenter);
+    stGroup.add(platCeilL);
+    const platCeilR = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.42, len), platCeilMat);
+    platCeilR.position.set(OPP - 4.98, 5.15, zCenter);
+    stGroup.add(platCeilR);
 
     const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 6.0, len), wallMat);
     wallL.position.set(7.6, 2.95, zCenter);
@@ -500,8 +527,12 @@ export function createWorld(canvas, profile) {
     l2.position.set(MID, 4.6, zCenter - 35);
     stGroup.add(l2);
 
-    // 양측 풀스크린도어 (실버 프레임 + 마젠타 상단 바 + 적색 안전띠!)
+    // 양측 풀스크린도어 (IMG_0747/0748 실사 텍스처 + 대기 승객!)
     const doors = [];
+    const paxList = [];
+    const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.92, roughness: 0.22, metalness: 0.35 });
+    const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('PSD', false), transparent: true, opacity: 0.86, roughness: 0.22, metalness: 0.35 });
+    const coatColors = [0x1e293b, 0x334155, 0x7c2d12, 0x1e3a8a, 0x4c1d95, 0x374151, 0x991b1b, 0x0f766e];
     for (const sideCfg of [{ x: 1.98, anim: true }, { x: OPP - 1.98, anim: false }]) {
       const psdBand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.30, len), magentaMat);
       psdBand.position.set(sideCfg.x, 3.88, zCenter);
@@ -512,7 +543,7 @@ export function createWorld(canvas, profile) {
       stGroup.add(redLine);
 
       for (let dz = zCenter - 70; dz <= zCenter + 70; dz += 14) {
-        const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.55, 10.6), glassMat);
+        const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.55, 10.6), psdFixedMat);
         fixed.position.set(sideCfg.x, 2.45, dz);
         stGroup.add(fixed);
 
@@ -522,18 +553,35 @@ export function createWorld(canvas, profile) {
 
         if (sideCfg.anim) {
           const dGeo = new THREE.BoxGeometry(0.12, 2.45, 1.65);
-          const dL = new THREE.Mesh(dGeo, glassMat);
+          const dL = new THREE.Mesh(dGeo, psdSlideMat);
           dL.position.set(sideCfg.x - 0.05, 2.42, dz - 0.85);
           dL.userData.baseZ = dz - 0.85; dL.userData.dir = -1;
           stGroup.add(dL); doors.push(dL);
 
-          const dR = new THREE.Mesh(dGeo, glassMat);
+          const dR = new THREE.Mesh(dGeo, psdSlideMat);
           dR.position.set(sideCfg.x - 0.05, 2.42, dz + 0.85);
           dR.userData.baseZ = dz + 0.85; dR.userData.dir = 1;
           stGroup.add(dR); doors.push(dR);
         }
       }
     }
+    // 대기 승객 3D 실루엣 (승강장 안쪽 대기 -> 문 열리면 탑승 이동!)
+    for (let pz = zCenter - 64; pz <= zCenter + 60; pz += 14) {
+      const numPax = 1 + (Math.abs(pz) % 2);
+      for (let pi = 0; pi < numPax; pi++) {
+        const coat = coatColors[Math.abs(pz + pi * 3) % coatColors.length];
+        const px = 3.15 + pi * 0.72 + (Math.sin(pz) * 0.25);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.15, 8), new THREE.MeshStandardMaterial({ color: coat, roughness: 0.85 }));
+        body.position.set(px, 1.75, pz + (pi - 0.5) * 0.65);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshStandardMaterial({ color: 0xe2c4a8, roughness: 0.7 }));
+        head.position.set(px, 2.48, pz + (pi - 0.5) * 0.65);
+        body.userData.baseX = px;
+        head.userData.baseX = px;
+        stGroup.add(body); stGroup.add(head);
+        paxList.push(body, head);
+      }
+    }
+    stGroup.userData.pax = paxList;
     stationDoorGroups[st.id] = doors;
 
     // 연신내역 스타일 역명판 & 갈아타는 곳 안내판
@@ -602,6 +650,13 @@ export function createWorld(canvas, profile) {
     if (!doors) return;
     for (const d of doors) {
       d.position.z = d.userData.baseZ + d.userData.dir * openRatio * 1.45;
+    }
+    const stGroup = doors[0] && doors[0].parent;
+    if (stGroup && stGroup.userData.pax) {
+      for (const p of stGroup.userData.pax) {
+        p.position.x = p.userData.baseX - openRatio * 0.95;
+        p.visible = openRatio < 0.88;
+      }
     }
   }
 

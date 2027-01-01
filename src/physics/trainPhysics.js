@@ -21,6 +21,7 @@ export class TrainPhysics {
     this.mrBar = 8.8;      // 주공기압 (bar)
     this.atcOn = true;
     this.doorsOpen = false;
+    this.reverser = 1; // 1: 전진(F), -1: 후진(R)
     this.overspeedSec = 0;
     this.harshBrakeCount = 0;
     this.elapsedSec = 0;
@@ -44,6 +45,7 @@ export class TrainPhysics {
     this.t += dt;
     this.elapsedSec += dt;
     const s = this.spec;
+    const maxCap = s.designMaxSpeed || s.maxSpeed;
     const vMs = this.speed / 3.6;
 
     // 공기제동통 압력 응답 지연
@@ -82,10 +84,10 @@ export class TrainPhysics {
     this.accel = net;
     let nextVms = vMs + net * dt;
     if (nextVms < 0) nextVms = 0;
-    if (nextVms > (s.maxSpeed + 6) / 3.6) nextVms = (s.maxSpeed + 6) / 3.6;
+    if (nextVms > maxCap / 3.6) nextVms = maxCap / 3.6;
 
     this.speed = nextVms * 3.6;
-    this.z += nextVms * dt;
+    this.z = Math.max(0, this.z + nextVms * dt * this.reverser);
 
     return { limit, over };
   }

@@ -370,3 +370,66 @@ export function createHazardChevronTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * 실제 GTX-A 대곡/킨텍스역 스크린도어 텍스처 (IMG_0747 / IMG_0748!)
+ */
+export function createPsdDoorTexture(doorNum = '7-2', isSliding = true) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+
+  // 어두운 유리 배경
+  g.fillStyle = 'rgba(18, 24, 32, 0.72)';
+  g.fillRect(0, 0, 256, 512);
+
+  // 유리 반사 하이라이트
+  const rg = g.createLinearGradient(0, 0, 256, 280);
+  rg.addColorStop(0, 'rgba(220,235,250,0.22)');
+  rg.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+  rg.addColorStop(1, 'rgba(200,220,240,0.16)');
+  g.fillStyle = rg;
+  g.fillRect(14, 14, 228, 484);
+
+  // 외곽 실버 알루미늄 프레임
+  g.strokeStyle = '#cbd5e1';
+  g.lineWidth = 18;
+  g.strokeRect(9, 9, 238, 494);
+
+  // 핑크-마젠타 수직 포인트 프레임 (IMG_0748!)
+  if (isSliding) {
+    g.fillStyle = '#c86da8';
+    g.fillRect(0, 0, 14, 512);
+  }
+
+  // 중앙 회색 안전띠 + 도어 번호
+  g.fillStyle = '#9ca3af';
+  g.fillRect(18, 260, 220, 42);
+  g.fillStyle = '#111827';
+  g.font = '800 22px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(doorNum, 128, 281);
+
+  // 적색 비상 가로 띠 (IMG_0748!)
+  g.fillStyle = '#dc2626';
+  g.fillRect(18, 370, 220, 14);
+
+  // 하단 노란 발 빠짐 주의 / 무리한 승하차 금지 스티커
+  if (isSliding) {
+    g.fillStyle = '#facc15';
+    g.fillRect(26, 424, 204, 60);
+    g.strokeStyle = '#111827';
+    g.lineWidth = 3;
+    g.strokeRect(28, 426, 200, 56);
+    g.fillStyle = '#111827';
+    g.font = '800 22px sans-serif';
+    g.fillText('⚠ 발 빠짐 주의', 128, 448);
+    g.font = '700 13px sans-serif';
+    g.fillText('무리한 승하차 금지', 128, 470);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

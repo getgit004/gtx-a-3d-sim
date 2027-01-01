@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>GTX-A 3D 대심도 시뮬레이터</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
   <script type="importmap">
   {
     "imports": {
@@ -69,6 +69,7 @@
           <button class="sw" id="btnChime">안내음</button>
           <button class="sw active" id="btnAtc">ATP</button>
           <button class="sw" id="btnCam">운전석</button>
+          <button class="sw" id="btnRev">전진 F</button>
           <button class="sw" id="btnRestart">재시작</button>
         </div>
       </div>
@@ -81,12 +82,12 @@
 
     <div class="modal" id="lobby">
       <div class="card">
-        <div class="badge">Three.js WebGL · GTX-A V7</div>
+        <div class="badge">Three.js WebGL · GTX-A V8</div>
         <h1>GTX-A 대심도 3D</h1>
         <p>국가철도공단 공식 철도거리표 · 좌측통행 고증 · TBM 대심도 터널 · Animated 스크린도어</p>
         <div class="spec-list">
           • <b>운행 구간</b> 운정중앙 → 킨텍스 → 대곡 → [창릉 통과] → 연신내 → 서울역 → [삼성 통과] → 수서 → 성남 → 구성 → 동탄<br/>
-          • <b>차량</b> GTX-A EMU-180 (8량 1편성 · 최고 180km/h)<br/>
+          • <b>차량</b> GTX-A EMU-180 (8량 1편성 · 영업 180km/h · 설계 최고 198km/h)<br/>
           • <b>교행</b> 좌측통행 고증 · 우측 반대선로 GTX-A 입체 열차<br/>
           • <b>조작</b> 노치 버튼 / 키보드 W·S·↑·↓, Space(EB), H(경적), D(출입문)
         </div>
@@ -121,6 +122,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=7"></script>
+  <script type="module" src="src/main.js?v=8"></script>
 </body>
 </html>
