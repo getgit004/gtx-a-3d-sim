@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=14';
-import { TrainPhysics } from './physics/trainPhysics.js?v=14';
-import { RailSound } from './audio/sound.js?v=14';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=14';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=15';
+import { TrainPhysics } from './physics/trainPhysics.js?v=15';
+import { RailSound } from './audio/sound.js?v=15';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 
@@ -235,24 +235,51 @@ function updateOncoming(dt) {
   if (!state.oncoming) {
     state.nextOncTimer -= dt;
     if (state.nextOncTimer <= 0 && physics.z < TRACK_LENGTH - 900) {
-      state.oncoming = { z: physics.z + 440, speed: 150 + Math.random() * 30, shocked: false };
+      state.oncoming = { z: physics.z + 460, speed: 155 + Math.random() * 25, cruise: 165, stopTimer: 0, lastStoppedZ: -1, shocked: false };
     }
     world.updateOncoming(null);
     return;
   }
-  state.oncoming.z -= (state.oncoming.speed / 3.6) * dt;
-  const dist = state.oncoming.z - physics.z;
-  if (!state.oncoming.shocked && dist < 8 && dist > -8) {
-    state.oncoming.shocked = true;
-    state.passShock = 0.035 + (physics.speed / 180) * 0.04;
-    if (sound.playPassingWhoosh) sound.playPassingWhoosh(physics.speed + state.oncoming.speed);
+  const oc = state.oncoming;
+  // V15: 교행열차도 반대편 승강장에서 감속 -> 정차(10초!) -> 재출발!
+  if (oc.stopTimer > 0) {
+    oc.stopTimer -= dt;
+    oc.speed = 0;
+  } else {
+    // 진행 방향(-z)으로 가장 가까운 앞 정거장 탐색
+    let nearSt = null;
+    for (const st of GTX_A_STATIONS) {
+      if (st.z === 0 || !st.stop || st.z === oc.lastStoppedZ) continue;
+      const d = oc.z - st.z;
+      if (d > -2 && d < 320) { nearSt = { st, d }; break; }
+    }
+    if (nearSt) {
+      if (nearSt.d <= 3.0) {
+        oc.z = nearSt.st.z;
+        oc.speed = 0;
+        oc.stopTimer = 10.0; // 정확히 10초 정차!
+        oc.lastStoppedZ = nearSt.st.z;
+      } else {
+        const targetV = Math.max(8, Math.sqrt(Math.max(0, nearSt.d) * 2 * 1.8) * 3.6);
+        oc.speed += (targetV - oc.speed) * Math.min(1, dt * 3.5);
+      }
+    } else {
+      oc.speed = Math.min(oc.cruise, oc.speed + 24 * dt);
+    }
   }
-  if (dist < -105) {
+  oc.z -= (oc.speed / 3.6) * dt;
+  const dist = oc.z - physics.z;
+  if (!oc.shocked && dist < 8 && dist > -8 && oc.speed > 20) {
+    oc.shocked = true;
+    state.passShock = 0.035 + (physics.speed / 180) * 0.04;
+    if (sound.playPassingWhoosh) sound.playPassingWhoosh(physics.speed + oc.speed);
+  }
+  if (dist < -130) {
     state.oncoming = null;
-    state.nextOncTimer = 26 + Math.random() * 18;
+    state.nextOncTimer = 24 + Math.random() * 14;
     world.updateOncoming(null);
   } else {
-    world.updateOncoming(state.oncoming);
+    world.updateOncoming(oc);
   }
 }
 
@@ -286,7 +313,7 @@ function loop(ts) {
         if (physics.speed <= 1.2) {
           targetNotch = -3;
           toggleDoors();
-          state.atoDoorTimer = 3.5;
+          state.atoDoorTimer = 10.0;
         } else {
           targetNotch = -4;
         }

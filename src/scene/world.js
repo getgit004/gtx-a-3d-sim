@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=14';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=15';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=14';
+} from './textures.js?v=15';
 
 
 function buildGtxBogie() {
@@ -284,28 +284,44 @@ export function createWorld(canvas, profile) {
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, 3.68, 4.0), steelMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, OPP - 3.68, 4.0), steelMat));
 
-  // 4. NATM 본선 아치 터널 + 한강 하저 Shield TBM 구간 분리!
-  const natmPoints = [];
-  for (let z = 0; z <= TRACK_LENGTH; z += 18) {
-    const s = profile.sample(z);
-    natmPoints.push(new THREE.Vector3(s.x + MID, s.y + 3.05, z));
-  }
-  const natmCurve = new THREE.CatmullRomCurve3(natmPoints);
-  const natmGeo = new THREE.TubeGeometry(natmCurve, Math.floor(TRACK_LENGTH / 22), 6.35, 14, false);
+  // 4. NATM 본선 아치 터널 — V15: 정거장 구간 완전히 비우고 터널 구간만 각각 생성!
   const natmMat = new THREE.MeshStandardMaterial({
     map: natmTex, emissive: 0x161915, emissiveIntensity: 0.36, roughness: 0.90, side: THREE.BackSide
   });
-  scene.add(new THREE.Mesh(natmGeo, natmMat));
+  const sortedStops = [...GTX_A_STATIONS.slice(1)].sort((a, b) => a.z - b.z);
+  const tunnelSpans = [];
+  let cursorZ = 0;
+  for (const st of sortedStops) {
+    const gapStart = Math.max(0, st.z - 152);
+    const gapEnd = Math.min(TRACK_LENGTH, st.z + 42);
+    if (gapStart > cursorZ + 24) tunnelSpans.push({ start: cursorZ, end: gapStart });
+    cursorZ = gapEnd;
+  }
+  if (TRACK_LENGTH > cursorZ + 24) tunnelSpans.push({ start: cursorZ, end: TRACK_LENGTH });
 
-  // 한강 하저 Shield TBM 원형 세그먼트 구간 오버레이 (서울역~삼성역)
-  for (const tz of TBM_ZONES) {
+  for (const span of tunnelSpans) {
     const pts = [];
-    for (let z = tz.start; z <= tz.end; z += 18) {
+    for (let z = span.start; z <= span.end; z += 18) {
       const s = profile.sample(z);
       pts.push(new THREE.Vector3(s.x + MID, s.y + 3.05, z));
     }
+    if (pts.length < 2) continue;
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const segs = Math.max(4, Math.floor((span.end - span.start) / 20));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 6.35, 14, false), natmMat));
+  }
+
+  // 한강 하저 Shield TBM 원형 세그먼트 구간 오버레이 (정거장 구간 제외!)
+  for (const tz of TBM_ZONES) {
+    const pts = [];
+    for (let z = tz.start; z <= tz.end; z += 18) {
+      if (sortedStops.some((st) => z >= st.z - 152 && z <= st.z + 42)) continue;
+      const s = profile.sample(z);
+      pts.push(new THREE.Vector3(s.x + MID, s.y + 3.05, z));
+    }
+    if (pts.length < 2) continue;
     const tbmCurve = new THREE.CatmullRomCurve3(pts);
-    const tbmGeo = new THREE.TubeGeometry(tbmCurve, Math.floor((tz.end - tz.start) / 18), 6.12, 14, false);
+    const tbmGeo = new THREE.TubeGeometry(tbmCurve, Math.max(4, pts.length), 6.12, 14, false);
     const tbmMat = new THREE.MeshStandardMaterial({
       map: tbmTex, emissive: 0x15181c, emissiveIntensity: 0.38, roughness: 0.88, side: THREE.BackSide
     });
@@ -586,7 +602,25 @@ export function createWorld(canvas, profile) {
       const cR = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.6, 0.68), colMat);
       cR.position.set(OPP - 5.4, 3.45, cz);
       stGroup.add(cR);
+      // V15: 두 선로 정중앙 사각 콘크리트 기둥 (IMG_0762/0764/0768!)
+      const cMid = new THREE.Mesh(new THREE.BoxGeometry(0.76, 5.9, 0.76), new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.78 }));
+      cMid.position.set(MID, 2.95, cz);
+      stGroup.add(cMid);
     }
+    // V15: 승강장 끝 금속 안전난간 & 출발 적색 신호등 (IMG_0769!)
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.25 });
+    for (const rx of [2.5, OPP - 2.5]) {
+      const endRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.08), railMat);
+      endRail.position.set(rx, 1.72, 39.5);
+      stGroup.add(endRail);
+    }
+    const depSig = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.28), new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.6 }));
+    depSig.position.set(2.1, 3.05, 41.2);
+    stGroup.add(depSig);
+    const depLens = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    depLens.position.set(2.1, 3.05, 41.05);
+    depLens.rotation.y = Math.PI;
+    stGroup.add(depLens);
 
     // 천장 리니어 LED 스트립
     for (const lx of [3.5, MID, OPP - 3.5]) {
@@ -665,9 +699,13 @@ export function createWorld(canvas, profile) {
     const plaqueMat = new THREE.MeshBasicMaterial({ map: createStationNamePlaque(st, prevSt, nextSt), transparent: true });
     for (const sz of [zCenter - 32, zCenter + 12, zCenter + 48]) {
       const plaque = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.32), plaqueMat);
-      plaque.position.set(2.05, 4.45, sz);
+      plaque.position.set(7.28, 2.75, sz);
       plaque.rotation.y = -Math.PI * 0.5;
       stGroup.add(plaque);
+      const plaqueR = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.32), plaqueMat);
+      plaqueR.position.set(OPP - 7.28, 2.75, sz);
+      plaqueR.rotation.y = Math.PI * 0.5;
+      stGroup.add(plaqueR);
     }
     const trSign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.4, 0.86),
@@ -709,6 +747,14 @@ export function createWorld(canvas, profile) {
   const oncomingCars = [];
   for (let i = 0; i < 4; i++) {
     const car = buildSingleCar(i === 0, trainMats);
+    if (i === 3) {
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+      for (const tx of [-0.92, 0.92]) {
+        const tl = new THREE.Mesh(new THREE.CircleGeometry(0.16, 10), tailMat);
+        tl.position.set(tx, 1.55, 9.72);
+        car.add(tl);
+      }
+    }
     car.visible = false;
     scene.add(car);
     oncomingCars.push(car);
