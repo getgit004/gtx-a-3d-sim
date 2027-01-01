@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=2';
-import { TrainPhysics } from './physics/trainPhysics.js?v=2';
-import { RailSound } from './audio/sound.js?v=2';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=2';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=3';
+import { TrainPhysics } from './physics/trainPhysics.js?v=3';
+import { RailSound } from './audio/sound.js?v=3';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 
@@ -238,7 +238,13 @@ function loop(ts) {
     const g = Math.round(sample.grade);
     $('gradeVal').textContent = `${g > 0 ? '+' : ''}${g}‰`;
     $('zoneChip').textContent = sample.zone;
-    $('atcTag').textContent = over ? '과속 경고' : (physics.atcOn ? 'ATC 정상' : 'ATC 해제');
+    const sigSys = physics.z >= 14600 ? 'ATC · TVM430' : 'ATP';
+    if (state.lastSigSys && state.lastSigSys !== sigSys) {
+      sound.playChime();
+      toast(sigSys === 'ATP' ? '신호 전환: ATP (운정중앙~수서)' : '신호 전환: ATC TVM430 (수서~동탄 공용구간)');
+    }
+    state.lastSigSys = sigSys;
+    $('atcTag').textContent = over ? `${sigSys} 과속` : (physics.atcOn ? `${sigSys} 정상` : `${sigSys} 해제`);
     $('atcTag').className = 'atc-tag' + (over ? ' over' : '');
     $('sigDot').className = 'sig-dot' + (over ? ' red' : (limit < 130 ? ' yellow' : ''));
 
@@ -278,6 +284,20 @@ $('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 �
 $('btnCam').onclick = () => { state.cameraMode = state.cameraMode === 0 ? 1 : 0; $('btnCam').textContent = state.cameraMode === 0 ? '운전석' : '전면뷰'; };
 $('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
 $('btnRestart').onclick = startGame;
+function togglePause(forceState) {
+  if (!state.running) return;
+  state.paused = typeof forceState === 'boolean' ? forceState : !state.paused;
+  $('pauseModal').classList.toggle('hidden', !state.paused);
+  if (state.paused) sound.setHorn(false);
+}
+$('btnPause').onclick = () => togglePause(true);
+$('btnResume').onclick = () => togglePause(false);
+$('btnPauseRestart').onclick = () => { $('pauseModal').classList.add('hidden'); startGame(); };
+$('btnPauseLobby').onclick = () => {
+  state.running = false; state.paused = false; state.demo = true;
+  $('pauseModal').classList.add('hidden'); $('lobby').classList.remove('hidden');
+};
+
 
 window.addEventListener('keydown', (e) => {
   if (!state.running) return;
@@ -286,6 +306,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === ' ') { e.preventDefault(); changeNotch(-5); }
   else if (e.key === 'h' || e.key === 'H') sound.setHorn(true);
   else if (e.key === 'd' || e.key === 'D') toggleDoors();
+  else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
 });
 window.addEventListener('keyup', (e) => { if (e.key === 'h' || e.key === 'H') sound.setHorn(false); });
 

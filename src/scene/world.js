@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS } from '../data/gtxa.js?v=2';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS } from '../data/gtxa.js?v=3';
 import {
   createTunnelConcreteTexture,
   createSlabTrackTexture,
@@ -8,7 +8,7 @@ import {
   createArrivalBoardTexture,
   createStopMarkerTexture,
   createLedSignTexture
-} from './textures.js?v=2';
+} from './textures.js?v=3';
 
 /**
  * z 거리 기반 트랙 샘플 프로파일
@@ -40,14 +40,17 @@ export function buildTrackProfile() {
       curGrade += (seg.grade - curGrade) * 0.08;
     }
 
-    xs[i] = x; ys[i] = y; yaws[i] = yaw;
+    xs[i] = x; ys[i] = y;
     pitches[i] = Math.atan(curGrade / 1000);
     grades[i] = curGrade;
     limits[i] = seg.limit;
     zones[i] = seg.zone;
 
-    yaw = Math.max(-0.42, Math.min(0.42, yaw + curCurve * step));
-    x += Math.sin(yaw) * step;
+    const nextYaw = Math.max(-0.40, Math.min(0.40, yaw + curCurve * step));
+    const dx = Math.tan(nextYaw) * step; // 정확한 접선 방향 (atan2(dx, step) === nextYaw!)
+    yaw = nextYaw;
+    yaws[i] = yaw;
+    x += dx;
     y += Math.tan(pitches[i]) * step;
   }
 
@@ -58,10 +61,14 @@ export function buildTrackProfile() {
       const f = clamped / step;
       const i = Math.floor(f);
       const t = f - i;
+      const dxSeg = xs[i + 1] - xs[i];
+      const dySeg = ys[i + 1] - ys[i];
+      const trueYaw = Math.atan2(dxSeg, step);
+      const truePitch = Math.atan2(dySeg, Math.hypot(dxSeg, step));
       return {
-        x: xs[i] + (xs[i + 1] - xs[i]) * t,
-        y: ys[i] + (ys[i + 1] - ys[i]) * t,
-        yaw: yaws[i] + (yaws[i + 1] - yaws[i]) * t,
+        x: xs[i] + dxSeg * t,
+        y: ys[i] + dySeg * t,
+        yaw: trueYaw,
         pitch: pitches[i] + (pitches[i + 1] - pitches[i]) * t,
         grade: grades[i] + (grades[i + 1] - grades[i]) * t,
         limit: limits[i],
@@ -213,7 +220,7 @@ export function createWorld(canvas, profile) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x06080d);
-  scene.fog = new THREE.FogExp2(0x06080d, 0.0046);
+  scene.fog = new THREE.FogExp2(0x0b0f18, 0.0038);
 
   const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.35, 560);
   camera.rotation.order = 'YXZ';
@@ -269,7 +276,7 @@ export function createWorld(canvas, profile) {
   }
   const tunnelCurve = new THREE.CatmullRomCurve3(archPoints);
   const tubeGeo = new THREE.TubeGeometry(tunnelCurve, Math.floor(TRACK_LENGTH / 22), 6.25, 12, false);
-  const tubeMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.90, metalness: 0.06, side: THREE.BackSide });
+  const tubeMat = new THREE.MeshStandardMaterial({ map: concreteTex, emissive: 0x161b26, emissiveIntensity: 0.55, roughness: 0.86, metalness: 0.08, side: THREE.BackSide });
   scene.add(new THREE.Mesh(tubeGeo, tubeMat));
 
   // 비상등 & 강체전차선 지지 브래킷 & 애자 InstancedMesh
@@ -346,12 +353,12 @@ export function createWorld(canvas, profile) {
 
     // 승강장 바닥 (왼쪽 진행방향 승강장)
     const plat = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.15, len), platMat);
-    plat.position.set(-4.65, 0.58, zCenter);
+    plat.position.set(-4.76, 0.58, zCenter);
     stGroup.add(plat);
 
     // 노란 안전 점자블록
     const yellow = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, len), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-    yellow.position.set(-2.08, 1.17, zCenter);
+    yellow.position.set(-2.18, 1.17, zCenter);
     stGroup.add(yellow);
 
     // 천장 & 좌/우 건축 벽면
@@ -397,29 +404,29 @@ export function createWorld(canvas, profile) {
 
     for (let dz = zCenter - 70; dz <= zCenter + 70; dz += 14) {
       const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.55, 10.6), glassMat);
-      fixed.position.set(-1.86, 2.45, dz);
+      fixed.position.set(-1.98, 2.45, dz);
       stGroup.add(fixed);
 
       const dGeo = new THREE.BoxGeometry(0.12, 2.45, 1.65);
       const dL = new THREE.Mesh(dGeo, glassMat);
-      dL.position.set(-1.80, 2.42, dz - 0.85);
+      dL.position.set(-1.92, 2.42, dz - 0.85);
       dL.userData.baseZ = dz - 0.85; dL.userData.dir = -1;
       stGroup.add(dL); doors.push(dL);
 
       const dR = new THREE.Mesh(dGeo, glassMat);
-      dR.position.set(-1.80, 2.42, dz + 0.85);
+      dR.position.set(-1.92, 2.42, dz + 0.85);
       dR.userData.baseZ = dz + 0.85; dR.userData.dir = 1;
       stGroup.add(dR); doors.push(dR);
 
       const frm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.75, 0.25), frameMat);
-      frm.position.set(-1.86, 2.50, dz + 5.3);
+      frm.position.set(-1.98, 2.50, dz + 5.3);
       stGroup.add(frm);
     }
     stationDoorGroups[st.id] = doors;
 
     // GTX-A 보라색 PSD 상단 바
     const psdBand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, len), purpleMat);
-    psdBand.position.set(-1.84, 3.88, zCenter);
+    psdBand.position.set(-1.96, 3.88, zCenter);
     stGroup.add(psdBand);
 
     // 고해상도 역명판 & 열차 도착안내기
