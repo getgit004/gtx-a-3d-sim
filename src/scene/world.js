@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=15';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=16';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=15';
+} from './textures.js?v=16';
 
 
 function buildGtxBogie() {
@@ -292,8 +292,8 @@ export function createWorld(canvas, profile) {
   const tunnelSpans = [];
   let cursorZ = 0;
   for (const st of sortedStops) {
-    const gapStart = Math.max(0, st.z - 152);
-    const gapEnd = Math.min(TRACK_LENGTH, st.z + 42);
+    const gapStart = Math.max(0, st.z - 146);
+    const gapEnd = Math.min(TRACK_LENGTH, st.z + 36);
     if (gapStart > cursorZ + 24) tunnelSpans.push({ start: cursorZ, end: gapStart });
     cursorZ = gapEnd;
   }
@@ -315,7 +315,7 @@ export function createWorld(canvas, profile) {
   for (const tz of TBM_ZONES) {
     const pts = [];
     for (let z = tz.start; z <= tz.end; z += 18) {
-      if (sortedStops.some((st) => z >= st.z - 152 && z <= st.z + 42)) continue;
+      if (sortedStops.some((st) => z >= st.z - 146 && z <= st.z + 36)) continue;
       const s = profile.sample(z);
       pts.push(new THREE.Vector3(s.x + MID, s.y + 3.05, z));
     }
@@ -732,6 +732,16 @@ export function createWorld(canvas, profile) {
       stGroup.add(marker);
     }
 
+    // V16: 역 양끝 콘크리트 포털 마감벽 (터널-승강장 빈틈 완전 봉합!)
+    const portalMat = new THREE.MeshStandardMaterial({ color: 0x3a3e40, roughness: 0.88 });
+    for (const pz of [-150.2, 40.2]) {
+      const pTop = new THREE.Mesh(new THREE.BoxGeometry(20.6, 2.2, 0.8), portalMat);
+      pTop.position.set(MID, 5.4, pz); stGroup.add(pTop);
+      const pSideL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 6.2, 0.8), portalMat);
+      pSideL.position.set(5.05, 3.0, pz); stGroup.add(pSideL);
+      const pSideR = new THREE.Mesh(new THREE.BoxGeometry(5.8, 6.2, 0.8), portalMat);
+      pSideR.position.set(OPP - 5.05, 3.0, pz); stGroup.add(pSideR);
+    }
     scene.add(stGroup);
   }
 
@@ -809,6 +819,25 @@ export function createWorld(canvas, profile) {
     const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 2.4), lcdMat);
     lcd.position.set(sx * 0.88, 3.04, -3.5); interiorCabin.add(lcd);
   }
+  // V16: 객실 앞·뒤 스카이블루 관통문 격벽 + 유리창 + 측면 상부 벽 마감 (뻥 뚫림 제로!)
+  const bulkBlue = new THREE.MeshStandardMaterial({ color: 0x6ea8d9, roughness: 0.62 });
+  const gangGlass = new THREE.MeshStandardMaterial({ color: 0x0f172a, transparent: true, opacity: 0.55, roughness: 0.2, metalness: 0.6 });
+  const wallTrim = new THREE.MeshStandardMaterial({ color: 0xdce2e8, roughness: 0.55 });
+  for (const bz of [-8.0, 8.0]) {
+    const bulk = new THREE.Mesh(new THREE.BoxGeometry(2.86, 2.34, 0.16), bulkBlue);
+    bulk.position.set(0, 2.30, bz); interiorCabin.add(bulk);
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.98, 0.20), wallTrim);
+    doorFrame.position.set(0, 2.15, bz); interiorCabin.add(doorFrame);
+    const dWin = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.88, 0.24), gangGlass);
+    dWin.position.set(0, 2.48, bz); interiorCabin.add(dWin);
+  }
+  // 측면 하부 벽체 (창문 아래만 막아 터널/역 바깥 풍경은 보이게!)
+  for (const sx of [-1.38, 1.38]) {
+    const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 16.0), wallTrim);
+    lowWall.position.set(sx, 1.56, 0); interiorCabin.add(lowWall);
+    const topWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 16.0), wallTrim);
+    topWall.position.set(sx, 3.16, 0); interiorCabin.add(topWall);
+  }
   interiorCabin.visible = false;
   scene.add(interiorCabin);
 
@@ -853,7 +882,7 @@ export function createWorld(canvas, profile) {
     }
   }
 
-  function render(z, speed, cameraMode, t, passShock, headlightOn) {
+  function render(z, speed, cameraMode, t, passShock, headlightOn, extOrbit) {
     const s = profile.sample(z);
     const shake = Math.min(0.045, (speed / 180) * 0.025) + passShock;
     const sx = Math.sin(t * 32.1) * shake;
@@ -895,13 +924,17 @@ export function createWorld(canvas, profile) {
       camera.lookAt(ls.x, ls.y + 2.18, lz);
       camera.fov = 72;
     } else {
-      // 2: 열차 밖 (3/4 측면 추격뷰 — 다이아몬드 외관 + 금색 액슬캡 대차 선명!)
-      const camZ = Math.max(4, z - 16.5);
-      const cs = profile.sample(camZ);
-      const cnx = Math.cos(cs.yaw), cnz = -Math.sin(cs.yaw);
-      camera.position.set(cs.x + cnx * 4.4, cs.y + 2.35, camZ + cnz * 4.4);
-      const lz = z + 4, ls = profile.sample(lz);
-      camera.lookAt(ls.x, ls.y + 1.55, lz);
+      // 2: 열차 밖 자유 360° 궤도 카메라 (드래그 회전 + 휠 줌!)
+      const yaw = extOrbit ? extOrbit.yaw : 0.42;
+      const pitch = extOrbit ? extOrbit.pitch : 0.14;
+      const dist = extOrbit ? extOrbit.dist : 16.5;
+      const targetZ = Math.max(4, z - 6.0);
+      const ts = profile.sample(targetZ);
+      const ox = Math.sin(yaw) * Math.cos(pitch) * dist;
+      const oy = Math.max(0.7, Math.sin(pitch) * dist + 1.65);
+      const oz = Math.cos(yaw) * Math.cos(pitch) * dist;
+      camera.position.set(ts.x + ox, ts.y + oy, targetZ - oz);
+      camera.lookAt(ts.x, ts.y + 1.65, targetZ);
       camera.fov = 56;
     }
 

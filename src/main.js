@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=15';
-import { TrainPhysics } from './physics/trainPhysics.js?v=15';
-import { RailSound } from './audio/sound.js?v=15';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=15';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=16';
+import { TrainPhysics } from './physics/trainPhysics.js?v=16';
+import { RailSound } from './audio/sound.js?v=16';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 
@@ -88,6 +88,8 @@ const state = {
   comfort: 100,
   atoOn: false,
   atoDoorTimer: 0,
+  atoHoldTimer: 0,
+  extOrbit: { yaw: 0.42, pitch: 0.14, dist: 16.5, dragging: false, lastX: 0, lastY: 0 },
   swayX: 0,
   swayZ: 0,
   lastNotch: 0,
@@ -330,13 +332,18 @@ function loop(ts) {
       } else if (remD < -12) {
         targetNotch = -4; // 오버런 시 즉시 정차
       } else {
-        if (physics.speed < limit - 8) targetNotch = 4;
-        else if (physics.speed < limit - 3) targetNotch = 2;
-        else if (physics.speed > limit - 0.5) targetNotch = -1;
+        // V16: 부드러운 히스테리시스 크루즈 (N↔P2 왔다갔다 방지!)
+        if (physics.speed < limit - 12) targetNotch = 4;
+        else if (physics.speed < limit - 8) targetNotch = 2;
+        else if (physics.speed > limit + 1.5) targetNotch = -1;
+        else if (physics.notch > 0 && physics.speed < limit - 2.5) targetNotch = physics.notch;
         else targetNotch = 0;
       }
-      if (targetNotch !== physics.notch) {
+      state.atoHoldTimer = Math.max(0, (state.atoHoldTimer || 0) - dt);
+      const urgentBrake = targetNotch <= -4 || (remD < 25 && physics.speed > 5);
+      if (targetNotch !== physics.notch && (urgentBrake || state.atoHoldTimer <= 0)) {
         physics.setNotch(targetNotch);
+        state.atoHoldTimer = 1.4; // 최소 1.4초 유지!
         renderNotches();
       }
     } else if (state.atoOn && physics.doorsOpen) {
@@ -435,7 +442,7 @@ function loop(ts) {
     }
   }
 
-  world.render(physics.z, physics.speed, state.cameraMode, physics.t, state.passShock, state.headlightOn);
+  world.render(physics.z, physics.speed, state.cameraMode, physics.t, state.passShock, state.headlightOn, state.extOrbit);
   requestAnimationFrame(loop);
 }
 
@@ -647,4 +654,31 @@ function drawComfort3D(cf) {
   // 승객 실루엣 몸통 기울기
   g.strokeStyle = col; g.lineWidth = 3;
   g.beginPath(); g.moveTo(cx, cy + 12); g.lineTo(px, py); g.stroke();
+}
+
+
+// V16: 열차 밖 시점 자유 360° 드래그 회전 & 휠 줌!
+const cv = $('c3d');
+if (cv) {
+  cv.style.touchAction = 'none';
+  cv.addEventListener('pointerdown', (e) => {
+    if (state.cameraMode !== 2) return;
+    state.extOrbit.dragging = true;
+    state.extOrbit.lastX = e.clientX;
+    state.extOrbit.lastY = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!state.extOrbit.dragging || state.cameraMode !== 2) return;
+    const dx = e.clientX - state.extOrbit.lastX;
+    const dy = e.clientY - state.extOrbit.lastY;
+    state.extOrbit.lastX = e.clientX;
+    state.extOrbit.lastY = e.clientY;
+    state.extOrbit.yaw -= dx * 0.008;
+    state.extOrbit.pitch = Math.max(-0.08, Math.min(0.85, state.extOrbit.pitch + dy * 0.006));
+  });
+  window.addEventListener('pointerup', () => { state.extOrbit.dragging = false; });
+  cv.addEventListener('wheel', (e) => {
+    if (state.cameraMode !== 2) return;
+    state.extOrbit.dist = Math.max(5.5, Math.min(44, state.extOrbit.dist + e.deltaY * 0.02));
+  }, { passive: true });
 }
