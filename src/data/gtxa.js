@@ -1,26 +1,26 @@
 /**
- * 국가철도공단 공식 철도거리표 기반 GTX-A 노선 데이터
- * 통행방향: 좌측통행 (진행방향 기준 맞은편 열차는 오른쪽 선로 +4.3m)
- * 실제 현대로템 EMU-180 (19.5m x 3.05m x 3.7m, 단문형 광폭 플러그인 도어, TVM430)
+ * 국가철도공단 공식 철도거리표 기반 GTX-A 노선 데이터 (V4)
+ * Three.js 오른손 좌표계(+Z 전방) 기준:
+ *   +X = 화면 왼쪽,  -X = 화면 오른쪽
+ * 한국 좌측통행: 본선(우리 열차)은 왼쪽(0), 맞은편 상행 열차는 오른쪽(-4.3m)!
  */
 export const GTX_A_SPEC = {
   id: 'gtx_a',
   name: 'GTX-A',
   fullName: '수도권 광역급행철도 A노선',
-  trainModel: 'EMU-180 (8량 1편성 · 4M4T)',
-  colorHex: '#9A6292',
-  accentHex: '#C4B5FD',
-  maxSpeed: 180,        // km/h (설계 최고 198, 영업 180)
-  // 역간 거리(2.1~2.8km 스케일)에 맞춰 경쾌한 고속 가감속으로 튜닝 (0->180 약 21초)
-  accel: 1.95,          // m/s²
-  powerSpeed: 105,      // km/h (정출력 전환)
-  brakeDecel: 2.05,     // m/s² (상용 최대 제동)
-  ebDecel: 2.85,        // m/s² (비상 제동)
+  trainModel: 'EMU-180 (A019 · 8량 1편성)',
+  colorHex: '#2496DF',
+  magentaHex: '#B83B8E',
+  maxSpeed: 180,
+  accel: 1.95,
+  powerSpeed: 105,
+  brakeDecel: 2.05,
+  ebDecel: 2.85,
   dragA: 0.012,
   dragB: 0.00032,
   dragC: 0.000018,
   leftHandTraffic: true,
-  oppositeTrackOffset: 4.3
+  oppositeTrackOffset: -4.3 // +Z 전방 기준 -X가 오른쪽 = 진짜 좌측통행!
 };
 
 export const GTX_A_STATIONS = [
@@ -39,26 +39,27 @@ export const GTX_A_STATIONS = [
 
 export const TRACK_LENGTH = 23350;
 
-/**
- * 역 구내(straight: true)에서는 곡률/구배를 완전히 0으로 고정해서
- * 180m 승강장·스크린도어·선로가 수학적으로 100% 평행하도록 보장!
- */
+// 한강 하저 Shield TBM 구간 (서울역~삼성역)
+export const TBM_ZONES = [{ start: 10850, end: 12350 }];
+
 export const TRACK_SEGMENTS = [
-  { end: 360,   curve: 0.0,      grade: 0,   limit: 120, zone: '운정중앙역 구내',          straight: true },
-  { end: 1840,  curve: -0.00028, grade: -16, limit: 180, zone: '파주 대심도 터널 (내리막)' },
-  { end: 2320,  curve: 0.0,      grade: 0,   limit: 120, zone: '킨텍스역 구내',            straight: true },
-  { end: 4040,  curve: 0.00032,  grade: -10, limit: 180, zone: '고양 심부 TBM 터널' },
-  { end: 4520,  curve: 0.0,      grade: 0,   limit: 120, zone: '대곡역 구내',              straight: true },
-  { end: 7140,  curve: -0.00034, grade: -14, limit: 180, zone: '창릉-연신내 대심도 구간' },
-  { end: 7620,  curve: 0.0,      grade: 0,   limit: 120, zone: '연신내역 구내',            straight: true },
-  { end: 9820,  curve: 0.00028,  grade: 12,  limit: 180, zone: '은평-종로 하부 터널' },
-  { end: 10340, curve: 0.0,      grade: 0,   limit: 110, zone: '서울역(GTX) 대심도',       straight: true },
-  { end: 14340, curve: -0.00026, grade: -14, limit: 180, zone: '한강 하저 터널 · 강남 대심도' },
-  { end: 14840, curve: 0.0,      grade: 0,   limit: 120, zone: '수서역 구내',              straight: true },
-  { end: 17140, curve: 0.00024,  grade: 10,  limit: 180, zone: '율현 터널 (수서~성남)' },
-  { end: 17640, curve: 0.0,      grade: 0,   limit: 120, zone: '성남역 구내',              straight: true },
-  { end: 19940, curve: -0.00022, grade: -8,  limit: 180, zone: '율현 터널 (성남~구성)' },
-  { end: 20440, curve: 0.0,      grade: 0,   limit: 120, zone: '구성역 구내',              straight: true },
-  { end: 22700, curve: 0.00020,  grade: 6,   limit: 180, zone: '율현 터널 (구성~동탄)' },
-  { end: 23350, curve: 0.0,      grade: 0,   limit: 110, zone: '동탄역(종착) 구내',        straight: true }
+  { end: 360,   curve: 0.0,      grade: 0,   limit: 120, zone: '운정중앙역 구내 (NATM)',      straight: true },
+  { end: 1840,  curve: -0.00024, grade: -16, limit: 180, zone: '파주 NATM 터널 (내리막)' },
+  { end: 2320,  curve: 0.0,      grade: 0,   limit: 120, zone: '킨텍스역 구내',              straight: true },
+  { end: 4040,  curve: 0.00028,  grade: -10, limit: 180, zone: '고양 NATM 대심도 터널' },
+  { end: 4520,  curve: 0.0,      grade: 0,   limit: 120, zone: '대곡역 구내',                straight: true },
+  { end: 7140,  curve: -0.00030, grade: -14, limit: 180, zone: '창릉-연신내 NATM 구간' },
+  { end: 7620,  curve: 0.0,      grade: 0,   limit: 120, zone: '연신내역 구내',              straight: true },
+  { end: 9820,  curve: 0.00026,  grade: 12,  limit: 180, zone: '은평-종로 NATM 터널' },
+  { end: 10340, curve: 0.0,      grade: 0,   limit: 110, zone: '서울역(GTX) 대심도',         straight: true },
+  { end: 10850, curve: -0.00020, grade: -16, limit: 180, zone: '서울-한강 NATM 접근' },
+  { end: 12350, curve: -0.00018, grade: -12, limit: 180, zone: '한강 하저 Shield TBM 구간' },
+  { end: 14340, curve: 0.00018,  grade: 10,  limit: 180, zone: '강남 NATM 대심도 터널' },
+  { end: 14840, curve: 0.0,      grade: 0,   limit: 120, zone: '수서역 구내 (TVM430 전환)',  straight: true },
+  { end: 17140, curve: 0.00022,  grade: 10,  limit: 180, zone: '율현 NATM 터널 (수서~성남)' },
+  { end: 17640, curve: 0.0,      grade: 0,   limit: 120, zone: '성남역 구내',                straight: true },
+  { end: 19940, curve: -0.00020, grade: -8,  limit: 180, zone: '율현 NATM 터널 (성남~구성)' },
+  { end: 20440, curve: 0.0,      grade: 0,   limit: 120, zone: '구성역 구내',                straight: true },
+  { end: 22700, curve: 0.00018,  grade: 6,   limit: 180, zone: '율현 NATM 터널 (구성~동탄)' },
+  { end: 23350, curve: 0.0,      grade: 0,   limit: 110, zone: '동탄역(종착) 구내',          straight: true }
 ];
