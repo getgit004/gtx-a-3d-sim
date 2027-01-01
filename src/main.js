@@ -1,0 +1,295 @@
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js';
+import { TrainPhysics } from './physics/trainPhysics.js';
+import { RailSound } from './audio/sound.js';
+import { buildTrackProfile, createWorld } from './scene/world.js';
+
+const $ = (id) => document.getElementById(id);
+
+const profile = buildTrackProfile();
+const physics = new TrainPhysics(GTX_A_SPEC);
+const sound = new RailSound();
+const world = createWorld($('c3d'), profile);
+
+const state = {
+  running: false,
+  demo: true,
+  paused: false,
+  cameraMode: 0,
+  headlightOn: true,
+  passShock: 0,
+  oncoming: null,
+  nextOncTimer: 9,
+  stations: GTX_A_STATIONS.map((s) => ({ ...s, done: false })),
+  nextIdx: 1,
+  stopErrorsCm: [],
+  chimedFor: -1,
+  lastWarn: 0,
+  doorRatio: 0,
+  activeDoorSt: null
+};
+
+const NOTCHES = [
+  { v: 4, l: 'P4' }, { v: 3, l: 'P3' }, { v: 2, l: 'P2' }, { v: 1, l: 'P1' },
+  { v: 0, l: 'N' },
+  { v: -1, l: 'B1' }, { v: -2, l: 'B2' }, { v: -3, l: 'B3' }, { v: -4, l: 'B4' }, { v: -5, l: 'EB' }
+];
+
+function toast(msg, kind = '') {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.className = 'toast'; }, 2200);
+}
+
+function getNextStop() {
+  for (let i = state.nextIdx; i < state.stations.length; i++) {
+    if (state.stations[i].stop && !state.stations[i].done) return { st: state.stations[i], idx: i };
+  }
+  return null;
+}
+
+function renderNotches() {
+  const list = $('notchList');
+  list.innerHTML = '';
+  for (const n of NOTCHES) {
+    const b = document.createElement('button');
+    b.className = 'n-btn' + (n.v === -5 ? ' eb' : '');
+    b.textContent = n.l;
+    if (physics.notch === n.v) {
+      b.classList.add(n.v > 0 ? 'on-p' : n.v === 0 ? 'on-n' : n.v === -5 ? 'on-eb' : 'on-b');
+    }
+    b.onclick = () => changeNotch(n.v);
+    list.appendChild(b);
+  }
+  const cur = NOTCHES.find((x) => x.v === physics.notch) || NOTCHES[4];
+  const ne = $('notchNow');
+  ne.textContent = cur.l;
+  ne.className = 'n-now ' + (physics.notch > 0 ? 'p' : physics.notch === -5 ? 'eb' : physics.notch < 0 ? 'b' : '');
+}
+
+function changeNotch(val) {
+  sound.init();
+  const r = physics.setNotch(val);
+  if (r.blocked) {
+    toast('스크린도어·출입문을 먼저 닫아주세요!', 'warn');
+    sound.playWarning();
+    return;
+  }
+  if (r.changed) {
+    sound.playClick();
+    if (r.next < r.prev && r.next < 0) sound.playBrakeHiss(Math.abs(r.next) / 5);
+    if (r.harsh) toast('급제동 주의! 승차감이 저하됩니다', 'warn');
+    renderNotches();
+  }
+}
+
+function toggleDoors() {
+  sound.init();
+  if (physics.speed > 2.5) {
+    toast('정차 후 출입문을 열어주세요!', 'warn');
+    sound.playWarning();
+    return;
+  }
+  const ns = getNextStop();
+  if (!physics.doorsOpen) {
+    if (!ns || Math.abs(ns.st.z - physics.z) > 35) {
+      toast('정지선(±35m) 근처에서 열어주세요!', 'warn');
+      return;
+    }
+    physics.doorsOpen = true;
+    state.activeDoorSt = ns.st.id;
+    sound.playDoor(true);
+    const errCm = Math.round(Math.abs(ns.st.z - physics.z) * 100);
+    state.stopErrorsCm.push(errCm);
+    toast(`${ns.st.name}역 정차 완료 · 오차 ${(errCm / 100).toFixed(2)}m`);
+  } else {
+    physics.doorsOpen = false;
+    sound.playDoor(false);
+    if (ns && Math.abs(ns.st.z - physics.z) <= 35) {
+      ns.st.done = true;
+      state.nextIdx = ns.idx + 1;
+      if (!getNextStop()) finishRun();
+      else toast(`출입문 닫힘 · 다음 ${getNextStop().st.name}역`);
+    }
+  }
+  $('btnDoor').classList.toggle('active', physics.doorsOpen);
+  $('btnDoor').textContent = physics.doorsOpen ? '문닫기' : '출입문';
+}
+
+function finishRun() {
+  state.running = false;
+  sound.playChime();
+  const avgCm = state.stopErrorsCm.length
+    ? Math.round(state.stopErrorsCm.reduce((a, b) => a + b, 0) / state.stopErrorsCm.length)
+    : 999;
+  const score = Math.max(20, Math.round(100 - Math.min(45, avgCm / 35) - Math.min(25, physics.overspeedSec * 2.5) - Math.min(20, physics.harshBrakeCount * 6)));
+  const grade = score >= 93 ? 'S' : score >= 82 ? 'A' : score >= 68 ? 'B' : score >= 52 ? 'C' : 'D';
+  $('resGrade').textContent = grade;
+  $('resErr').textContent = (avgCm / 100).toFixed(2) + 'm';
+  $('resScore').textContent = score + '점';
+  $('resOver').textContent = physics.overspeedSec.toFixed(1) + '초';
+  $('resultModal').classList.remove('hidden');
+}
+
+function startGame() {
+  sound.init();
+  physics.reset();
+  state.running = true;
+  state.demo = false;
+  state.paused = false;
+  state.stations = GTX_A_STATIONS.map((s) => ({ ...s, done: false }));
+  state.nextIdx = 1;
+  state.stopErrorsCm = [];
+  state.chimedFor = -1;
+  state.doorRatio = 0;
+  state.activeDoorSt = null;
+  state.oncoming = null;
+  state.nextOncTimer = 7 + Math.random() * 6;
+  sound.resetPos(0);
+  $('lobby').classList.add('hidden');
+  $('resultModal').classList.add('hidden');
+  $('btnDoor').classList.remove('active');
+  $('btnDoor').textContent = '출입문';
+  renderNotches();
+  sound.playChime();
+  toast('운정중앙역 출발 · GTX-A 좌측통행');
+}
+
+function updateOncoming(dt) {
+  if (!state.oncoming) {
+    state.nextOncTimer -= dt;
+    if (state.nextOncTimer <= 0 && physics.z < TRACK_LENGTH - 900) {
+      state.oncoming = { z: physics.z + 440, speed: 150 + Math.random() * 30, shocked: false };
+    }
+    world.updateOncoming(null);
+    return;
+  }
+  state.oncoming.z -= (state.oncoming.speed / 3.6) * dt;
+  const dist = state.oncoming.z - physics.z;
+  if (!state.oncoming.shocked && dist < 8 && dist > -8) {
+    state.oncoming.shocked = true;
+    state.passShock = 0.08 + (physics.speed / 180) * 0.07;
+    sound.playBrakeHiss(0.42);
+  }
+  if (dist < -105) {
+    state.oncoming = null;
+    state.nextOncTimer = 11 + Math.random() * 12;
+    world.updateOncoming(null);
+  } else {
+    world.updateOncoming(state.oncoming);
+  }
+}
+
+let lastTs = 0;
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (state.passShock > 0) state.passShock = Math.max(0, state.passShock - dt * 0.28);
+
+  if (state.demo) {
+    physics.t += dt;
+    physics.speed = 135 + Math.sin(physics.t * 0.35) * 30;
+    physics.z += (physics.speed / 3.6) * dt;
+    if (physics.z > TRACK_LENGTH - 1200) physics.z = 220;
+    updateOncoming(dt);
+  } else if (state.running && !state.paused) {
+    const sample = profile.sample(physics.z);
+    const { limit, over } = physics.step(dt, sample);
+    if (over && physics.t - state.lastWarn > 0.7) {
+      state.lastWarn = physics.t;
+      sound.playWarning();
+    }
+    const ns = getNextStop();
+    if (ns) {
+      const rem = ns.st.z - physics.z;
+      if (rem < 520 && rem > 460 && state.chimedFor !== ns.idx) {
+        state.chimedFor = ns.idx;
+        sound.playChime();
+        toast(`잠시 후 ${ns.st.name}역 정차입니다`);
+      }
+      if (rem < -95) {
+        state.stopErrorsCm.push(Math.round(Math.abs(rem) * 100));
+        ns.st.done = true;
+        state.nextIdx = ns.idx + 1;
+        toast(`${ns.st.name}역 정지선 통과!`, 'danger');
+        if (!getNextStop()) finishRun();
+      }
+    }
+    updateOncoming(dt);
+    sound.update(physics.speed, physics.notch, physics.z);
+
+    // PSD 스크린도어 애니메이션
+    if (state.activeDoorSt) {
+      const target = physics.doorsOpen ? 1 : 0;
+      state.doorRatio += (target - state.doorRatio) * Math.min(1, dt * 3.5);
+      world.setDoorsOpen(state.activeDoorSt, state.doorRatio);
+    }
+
+    // HUD 업데이트
+    $('speedVal').textContent = String(Math.round(physics.speed)).padStart(3, '0');
+    $('limitBadge').textContent = Math.round(limit);
+    $('speedFill').style.width = `${Math.min(100, (physics.speed / GTX_A_SPEC.maxSpeed) * 100)}%`;
+    $('speedLimitMark').style.left = `${Math.min(100, (limit / GTX_A_SPEC.maxSpeed) * 100)}%`;
+    $('bcVal').textContent = physics.bcBar.toFixed(1);
+    $('mrVal').textContent = physics.mrBar.toFixed(1);
+    const g = Math.round(sample.grade);
+    $('gradeVal').textContent = `${g > 0 ? '+' : ''}${g}‰`;
+    $('zoneChip').textContent = sample.zone;
+    $('atcTag').textContent = over ? '과속 경고' : (physics.atcOn ? 'ATC 정상' : 'ATC 해제');
+    $('atcTag').className = 'atc-tag' + (over ? ' over' : '');
+    $('sigDot').className = 'sig-dot' + (over ? ' red' : (limit < 130 ? ' yellow' : ''));
+
+    if (ns) {
+      const rem = ns.st.z - physics.z;
+      const dTxt = Math.abs(rem) >= 1000 ? `${(rem / 1000).toFixed(2)}km` : `${Math.round(rem)}m`;
+      $('nextSt').textContent = `${ns.st.name} · ${dTxt}`;
+      const sg = $('stopGuide');
+      if (rem < 420 && rem > -40) {
+        sg.classList.add('show');
+        $('stopTitle').textContent = `${ns.st.name} 8량 정지선`;
+        $('stopDist').textContent = `${rem >= 0 ? rem.toFixed(1) : '+' + Math.abs(rem).toFixed(1)}m`;
+        $('stopDist').className = 'stop-dist' + (Math.abs(rem) <= 4 ? ' ok' : rem < -4 ? ' over' : '');
+        $('stopBarFill').style.width = `${Math.max(0, Math.min(100, ((420 - rem) / 420) * 100))}%`;
+        $('btnDoor').classList.toggle('ready', physics.speed < 2.5 && Math.abs(rem) <= 35 && !physics.doorsOpen);
+      } else {
+        sg.classList.remove('show');
+        $('btnDoor').classList.remove('ready');
+      }
+    }
+  }
+
+  world.render(physics.z, physics.speed, state.cameraMode, physics.t, state.passShock, state.headlightOn);
+  requestAnimationFrame(loop);
+}
+
+// 버튼/키보드 이벤트
+$('btnStart').onclick = startGame;
+$('btnRetry').onclick = startGame;
+$('btnHorn').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.setHorn(true); });
+$('btnHorn').addEventListener('pointerup', () => sound.setHorn(false));
+$('btnHorn').addEventListener('pointerleave', () => sound.setHorn(false));
+$('btnDoor').onclick = toggleDoors;
+$('btnLight').onclick = () => { state.headlightOn = !state.headlightOn; $('btnLight').classList.toggle('active', state.headlightOn); };
+$('btnAtc').onclick = () => { physics.atcOn = !physics.atcOn; $('btnAtc').classList.toggle('active', physics.atcOn); };
+$('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 송출'); };
+$('btnCam').onclick = () => { state.cameraMode = state.cameraMode === 0 ? 1 : 0; $('btnCam').textContent = state.cameraMode === 0 ? '운전석' : '전면뷰'; };
+$('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
+$('btnRestart').onclick = startGame;
+
+window.addEventListener('keydown', (e) => {
+  if (!state.running) return;
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') changeNotch(physics.notch + 1);
+  else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') changeNotch(physics.notch - 1);
+  else if (e.key === ' ') { e.preventDefault(); changeNotch(-5); }
+  else if (e.key === 'h' || e.key === 'H') sound.setHorn(true);
+  else if (e.key === 'd' || e.key === 'D') toggleDoors();
+});
+window.addEventListener('keyup', (e) => { if (e.key === 'h' || e.key === 'H') sound.setHorn(false); });
+
+window.addEventListener('resize', () => world.resize());
+world.resize();
+renderNotches();
+requestAnimationFrame(loop);

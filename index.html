@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>GTX-A 3D 대심도 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div class="viewport">
+      <canvas id="c3d"></canvas>
+
+      <div class="hud-top">
+        <div class="hud-group">
+          <div class="pill"><span class="sig-dot" id="sigDot"></span><span id="nextSt">운정중앙 · 출발 대기</span></div>
+          <div class="limit-badge" id="limitBadge">180</div>
+        </div>
+        <div class="hud-group">
+          <button class="icon-btn" id="btnSound" aria-label="사운드">🔊</button>
+        </div>
+      </div>
+
+      <div class="zone-chip" id="zoneChip">GTX-A 대심도 · 좌측통행</div>
+
+      <div class="stop-guide" id="stopGuide">
+        <div class="stop-title" id="stopTitle">정지선까지</div>
+        <div class="stop-dist" id="stopDist">0.0m</div>
+        <div class="stop-bar"><div class="stop-bar-fill" id="stopBarFill"></div></div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="console">
+      <div class="console-left">
+        <div class="gauges">
+          <div>
+            <div class="speed-label"><span>속도</span><span class="atc-tag" id="atcTag">ATC 정상</span></div>
+            <div class="speed-row"><span class="speed-val" id="speedVal">000</span><span class="speed-unit">km/h</span></div>
+            <div class="speed-bar"><div class="speed-fill" id="speedFill"></div><div class="speed-limit-mark" id="speedLimitMark"></div></div>
+          </div>
+          <div class="air">
+            <div><span>BC</span><b id="bcVal">2.8</b></div>
+            <div><span>MR</span><b id="mrVal">8.8</b></div>
+            <div><span>구배</span><b id="gradeVal">0‰</b></div>
+          </div>
+        </div>
+
+        <div class="switches">
+          <button class="sw horn" id="btnHorn">경적</button>
+          <button class="sw active" id="btnLight">전조등</button>
+          <button class="sw" id="btnDoor">출입문</button>
+          <button class="sw" id="btnChime">안내음</button>
+          <button class="sw active" id="btnAtc">ATC</button>
+          <button class="sw" id="btnCam">운전석</button>
+          <button class="sw" id="btnRestart">재시작</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-h"><span>노치</span><span class="n-now" id="notchNow">N</span></div>
+        <div class="n-list" id="notchList"></div>
+      </div>
+    </div>
+
+    <div class="modal" id="lobby">
+      <div class="card">
+        <div class="badge">Three.js WebGL · GTX-A</div>
+        <h1>GTX-A 대심도 3D</h1>
+        <p>국가철도공단 공식 철도거리표 · 좌측통행 고증 · TBM 대심도 터널 · Animated 스크린도어</p>
+        <div class="spec-list">
+          • <b>운행 구간</b> 운정중앙 → 킨텍스 → 대곡 → [창릉 통과] → 연신내 → 서울역 → [삼성 통과] → 수서 → 성남 → 구성 → 동탄<br/>
+          • <b>차량</b> GTX-A EMU-180 (8량 1편성 · 최고 180km/h)<br/>
+          • <b>교행</b> 좌측통행 고증 · 우측 반대선로 GTX-A 입체 열차<br/>
+          • <b>조작</b> 노치 버튼 / 키보드 W·S·↑·↓, Space(EB), H(경적), D(출입문)
+        </div>
+        <button class="primary" id="btnStart">운정중앙역 출발</button>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="resultModal">
+      <div class="card">
+        <div class="badge">동탄역 종착</div>
+        <h1>운행 완료!</h1>
+        <div class="grade" id="resGrade">S</div>
+        <div class="res-grid">
+          <div class="res-box"><span>평균 정차 오차</span><b id="resErr">0.20m</b></div>
+          <div class="res-box"><span>종합 점수</span><b id="resScore">96점</b></div>
+          <div class="res-box"><span>과속 누적</span><b id="resOver">0.0초</b></div>
+        </div>
+        <button class="primary" id="btnRetry">다시 운전하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
