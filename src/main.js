@@ -1,9 +1,77 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=5';
-import { TrainPhysics } from './physics/trainPhysics.js?v=5';
-import { RailSound } from './audio/sound.js?v=5';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=5';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=6';
+import { TrainPhysics } from './physics/trainPhysics.js?v=6';
+import { RailSound } from './audio/sound.js?v=6';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=6';
 
 const $ = (id) => document.getElementById(id);
+
+const dialCanvas = $('atpDial');
+const dctx = dialCanvas ? dialCanvas.getContext('2d') : null;
+function drawAtpDial(speed, limit, sigSys, over) {
+  if (!dctx) return;
+  const w = dialCanvas.width, h = dialCanvas.height;
+  // Classic HITACHI deep blue ATP LCD background
+  const bg = dctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#0047AB');
+  bg.addColorStop(1, '#002660');
+  dctx.fillStyle = bg;
+  dctx.fillRect(0, 0, w, h);
+
+  const cx = 56, cy = 62, r = 42;
+  const a0 = Math.PI * 0.78, aSpan = Math.PI * 1.44;
+  // Overspeed limit red arc
+  const limFrac = Math.min(1, limit / 200);
+  dctx.strokeStyle = over ? '#ff3b30' : '#f59e0b';
+  dctx.lineWidth = 4;
+  dctx.beginPath();
+  dctx.arc(cx, cy, r - 2, a0 + aSpan * limFrac, a0 + aSpan);
+  dctx.stroke();
+
+  // Radial white ticks (0..200)
+  for (let v = 0; v <= 200; v += 20) {
+    const a = a0 + aSpan * (v / 200);
+    const maj = v % 40 === 0;
+    dctx.strokeStyle = v > limit ? '#fca5a5' : '#e0f2fe';
+    dctx.lineWidth = maj ? 2 : 1;
+    dctx.beginPath();
+    dctx.moveTo(cx + Math.cos(a) * (r - (maj ? 11 : 7)), cy + Math.sin(a) * (r - (maj ? 11 : 7)));
+    dctx.lineTo(cx + Math.cos(a) * (r - 2), cy + Math.sin(a) * (r - 2));
+    dctx.stroke();
+  }
+
+  // Live rotating needle
+  const spdFrac = Math.min(1, Math.max(0, speed / 200));
+  const na = a0 + aSpan * spdFrac;
+  dctx.strokeStyle = '#ffffff';
+  dctx.lineWidth = 2.6;
+  dctx.beginPath();
+  dctx.moveTo(cx, cy);
+  dctx.lineTo(cx + Math.cos(na) * (r - 12), cy + Math.sin(na) * (r - 12));
+  dctx.stroke();
+  dctx.fillStyle = '#e0f2fe';
+  dctx.beginPath(); dctx.arc(cx, cy, 4, 0, Math.PI * 2); dctx.fill();
+
+  // Numeric inside dial
+  dctx.fillStyle = '#ffffff';
+  dctx.font = '800 13px monospace';
+  dctx.textAlign = 'center';
+  dctx.fillText(String(Math.round(speed)), cx, cy + 20);
+
+  // Right-side vertical target speed bar (IMG_0745!)
+  const bx = 122, by = 14, bw = 16, bh = 78;
+  dctx.fillStyle = 'rgba(0,0,0,0.45)';
+  dctx.fillRect(bx, by, bw, bh);
+  const targetH = Math.max(2, bh * limFrac);
+  dctx.fillStyle = '#38bdf8';
+  dctx.fillRect(bx + 2, by + bh - targetH, bw - 4, targetH);
+
+  // Header label
+  dctx.fillStyle = '#93c5fd';
+  dctx.font = '800 9px sans-serif';
+  dctx.textAlign = 'left';
+  dctx.fillText(sigSys.includes('TVM') ? 'TVM430' : 'HITACHI ATP', 6, 11);
+}
+
 
 const profile = buildTrackProfile();
 const physics = new TrainPhysics(GTX_A_SPEC);
@@ -246,6 +314,7 @@ function loop(ts) {
     state.lastSigSys = sigSys;
     $('atcTag').textContent = over ? `${sigSys} 과속` : (physics.atcOn ? `${sigSys} 정상` : `${sigSys} 해제`);
     $('btnAtc').textContent = physics.z >= 14600 ? 'ATC' : 'ATP';
+    drawAtpDial(physics.speed, limit, sigSys, over);
     $('atcTag').className = 'atc-tag' + (over ? ' over' : '');
     $('sigDot').className = 'sig-dot' + (over ? ' red' : (limit < 130 ? ' yellow' : ''));
 

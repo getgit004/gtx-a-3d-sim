@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>GTX-A 3D 대심도 시뮬레이터</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
   <script type="importmap">
   {
     "imports": {
@@ -22,7 +22,6 @@
         <div class="cab-pillar-l"></div>
         <div class="cab-pillar-r"></div>
         <div class="sunblind"></div>
-        <div class="wiper-arm"></div>
         <div class="cab-desk">
           <div class="cab-mon left"><span>CCTV</span><small>PSD OK</small></div>
           <div class="cab-hood"><span>TVM430 / ATP</span></div>
@@ -54,15 +53,12 @@
     <div class="console">
       <div class="console-left">
         <div class="gauges">
-          <div>
-            <div class="speed-label"><span>속도</span><span class="atc-tag" id="atcTag">ATP 정상</span></div>
+          <canvas id="atpDial" width="160" height="106" class="atp-dial"></canvas>
+          <div class="gauge-mid">
+            <div class="speed-label"><span class="atc-tag" id="atcTag">ATP 정상</span></div>
             <div class="speed-row"><span class="speed-val" id="speedVal">000</span><span class="speed-unit">km/h</span></div>
             <div class="speed-bar"><div class="speed-fill" id="speedFill"></div><div class="speed-limit-mark" id="speedLimitMark"></div></div>
-          </div>
-          <div class="air">
-            <div><span>BC</span><b id="bcVal">2.8</b></div>
-            <div><span>MR</span><b id="mrVal">8.8</b></div>
-            <div><span>구배</span><b id="gradeVal">0‰</b></div>
+            <div class="air-row"><span>BC <b id="bcVal">2.8</b></span><span>MR <b id="mrVal">8.8</b></span><span><b id="gradeVal">0‰</b></span></div>
           </div>
         </div>
 
@@ -85,7 +81,7 @@
 
     <div class="modal" id="lobby">
       <div class="card">
-        <div class="badge">Three.js WebGL · GTX-A V5</div>
+        <div class="badge">Three.js WebGL · GTX-A V6</div>
         <h1>GTX-A 대심도 3D</h1>
         <p>국가철도공단 공식 철도거리표 · 좌측통행 고증 · TBM 대심도 터널 · Animated 스크린도어</p>
         <div class="spec-list">
@@ -125,6 +121,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=5"></script>
+  <script type="module" src="src/main.js?v=6"></script>
 </body>
 </html>

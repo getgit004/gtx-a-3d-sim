@@ -177,18 +177,18 @@ export function createWorld(canvas, profile) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1f242c);
-  scene.fog = new THREE.FogExp2(0x1d222a, 0.0029);
+  scene.background = new THREE.Color(0x141714);
+  scene.fog = new THREE.FogExp2(0x161a16, 0.0038);
 
   const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.35, 580);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
 
   // 전조등 스포트라이트
-  const headlight = new THREE.SpotLight(0xfff8e6, 80, 260, Math.PI / 4.8, 0.55, 0.9);
+  const headlight = new THREE.SpotLight(0xfff8e6, 125, 290, Math.PI / 4.4, 0.52, 0.85);
   headlight.position.set(0, -0.35, 0);
   const hlTarget = new THREE.Object3D();
   hlTarget.position.set(0, -1.0, -90);
@@ -197,7 +197,7 @@ export function createWorld(canvas, profile) {
   headlight.target = hlTarget;
 
   // 밝은 NATM 터널 환경광 (IMG_0741처럼 콘크리트 벽과 궤도가 또렷하게 보이게!)
-  scene.add(new THREE.HemisphereLight(0xdce6f2, 0x454a54, 1.25));
+  scene.add(new THREE.HemisphereLight(0x98a496, 0x222621, 0.48));
 
   const natmTex = createNatmConcreteTexture();
   const tbmTex = createTbmConcreteTexture();
@@ -262,9 +262,13 @@ export function createWorld(canvas, profile) {
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x64707d, metalness: 0.72, roughness: 0.35 });
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.09, 5.18, 0, 4.0), steelMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.09, 5.18, OPP, 4.0), steelMat));
-  // 좌/우 케이블 트레이
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.28, 3.05, 3.85, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.28, 3.05, OPP - 3.85, 4.0), steelMat));
+  // 좌/우 다단 케이블 트레이 & 연속 소방/배수 배관 (IMG_0741/0745 실사!)
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.28, 3.10, 3.85, 4.0), steelMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.28, 3.10, OPP - 3.85, 4.0), steelMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.14, 1.55, 3.45, 4.0), steelMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.14, 1.55, OPP - 3.45, 4.0), steelMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, 3.68, 4.0), steelMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, OPP - 3.68, 4.0), steelMat));
 
   // 4. NATM 본선 아치 터널 + 한강 하저 Shield TBM 구간 분리!
   const natmPoints = [];
@@ -275,7 +279,7 @@ export function createWorld(canvas, profile) {
   const natmCurve = new THREE.CatmullRomCurve3(natmPoints);
   const natmGeo = new THREE.TubeGeometry(natmCurve, Math.floor(TRACK_LENGTH / 22), 6.35, 14, false);
   const natmMat = new THREE.MeshStandardMaterial({
-    map: natmTex, emissive: 0x262b33, emissiveIntensity: 0.85, roughness: 0.88, side: THREE.BackSide
+    map: natmTex, emissive: 0x161915, emissiveIntensity: 0.36, roughness: 0.90, side: THREE.BackSide
   });
   scene.add(new THREE.Mesh(natmGeo, natmMat));
 
@@ -289,7 +293,7 @@ export function createWorld(canvas, profile) {
     const tbmCurve = new THREE.CatmullRomCurve3(pts);
     const tbmGeo = new THREE.TubeGeometry(tbmCurve, Math.floor((tz.end - tz.start) / 18), 6.12, 14, false);
     const tbmMat = new THREE.MeshStandardMaterial({
-      map: tbmTex, emissive: 0x1e2530, emissiveIntensity: 0.85, roughness: 0.86, side: THREE.BackSide
+      map: tbmTex, emissive: 0x15181c, emissiveIntensity: 0.38, roughness: 0.88, side: THREE.BackSide
     });
     scene.add(new THREE.Mesh(tbmGeo, tbmMat));
   }
@@ -360,6 +364,61 @@ export function createWorld(canvas, profile) {
   scene.add(hazardInst);
   scene.add(armInst);
 
+  // V6: 벽면 조명 삼각형 빛줄기(라이트 콘, IMG_0745/0746!) + 녹색 신호 글로우 + 아치 리브!
+  const coneTex = createWallLightConeTexture();
+  const coneMat = new THREE.MeshBasicMaterial({
+    map: coneTex, transparent: true, opacity: 0.72,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const coneInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6, 2.45), coneMat, tunnelSteps.length * 2);
+
+  const greenGlowTex = createGreenGlowTexture();
+  const greenGlowMat = new THREE.MeshBasicMaterial({
+    map: greenGlowTex, transparent: true, opacity: 0.88,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const gGlowCount = Math.ceil(tunnelSteps.length / 8);
+  const gGlowInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.9, 1.9), greenGlowMat, gGlowCount);
+
+  // 콘크리트 아치 리브 (속도감/원근감 극대화!)
+  const ribSteps = tunnelSteps.filter((_, idx) => idx % 2 === 0);
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x353934, roughness: 0.9, metalness: 0.1 });
+  const ribInst = new THREE.InstancedMesh(new THREE.TorusGeometry(5.95, 0.18, 6, 18, Math.PI * 1.15), ribMat, ribSteps.length);
+
+  let ci = 0, ggi = 0;
+  for (let k = 0; k < tunnelSteps.length; k++) {
+    const z = tunnelSteps[k];
+    const s = profile.sample(z);
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    for (const [lat, rotY] of [[3.62, Math.PI * 0.5], [OPP - 3.62, -Math.PI * 0.5]]) {
+      dummy.position.set(s.x + nx * lat, s.y + 1.52, z + nz * lat);
+      dummy.rotation.order = 'YXZ';
+      dummy.rotation.set(0, s.yaw + rotY, 0);
+      dummy.updateMatrix();
+      coneInst.setMatrixAt(ci++, dummy.matrix);
+    }
+    if (k % 8 === 0 && ggi < gGlowCount) {
+      dummy.position.set(s.x + nx * (MID + 1.9), s.y + 4.35, z + nz * (MID + 1.9));
+      dummy.rotation.order = 'YXZ';
+      dummy.rotation.set(0, s.yaw, 0);
+      dummy.updateMatrix();
+      gGlowInst.setMatrixAt(ggi++, dummy.matrix);
+    }
+  }
+  for (let r = 0; r < ribSteps.length; r++) {
+    const z = ribSteps[r];
+    const s = profile.sample(z);
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    dummy.position.set(s.x + nx * MID, s.y + 2.35, z + nz * MID);
+    dummy.rotation.order = 'YXZ';
+    dummy.rotation.set(0, s.yaw, -0.23);
+    dummy.updateMatrix();
+    ribInst.setMatrixAt(r, dummy.matrix);
+  }
+  scene.add(coneInst);
+  scene.add(gGlowInst);
+  scene.add(ribInst);
+
   // 5. GTX-A 양측 상대식 대심도 정거장 (연신내역 IMG_0743 참고! 좌·우 모두 완전 마감!)
   const stationDoorGroups = {};
   const stopMarkerTex = createStopMarkerTexture();
@@ -375,7 +434,7 @@ export function createWorld(canvas, profile) {
     const len = 190;
     const zCenter = -55;
     const platMat = new THREE.MeshStandardMaterial({ color: 0xcbd0d6, roughness: 0.62, metalness: 0.08 });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x3a3733, roughness: 0.78 });
+    const ceilMat = new THREE.MeshStandardMaterial({ map: createWoodCeilingTexture(), roughness: 0.72 });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x454952, roughness: 0.75 });
     const magentaMat = new THREE.MeshBasicMaterial({ color: 0xB83B8E });
     const silverMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.65, roughness: 0.30 });
@@ -582,7 +641,7 @@ export function createWorld(canvas, profile) {
     camera.fov = fovBase + (speed / 180) * 6.5;
     camera.updateProjectionMatrix();
 
-    headlight.intensity = headlightOn ? 80 : 0;
+    headlight.intensity = headlightOn ? 125 : 0;
     renderer.render(scene, camera);
     return s;
   }
