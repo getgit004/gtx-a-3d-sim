@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=18';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=19';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=18';
+} from './textures.js?v=19';
 
 
 
@@ -690,8 +690,8 @@ export function createWorld(canvas, profile) {
       redLine.position.set(sideCfg.x, 2.15, zCenter);
       stGroup.add(redLine);
 
-      for (let dz = zCenter - 70; dz <= zCenter + 70; dz += 14) {
-        const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.55, 10.6), psdFixedMat);
+      for (let dz = zCenter - 88; dz <= zCenter + 88; dz += 13.5) {
+        const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.65, 10.8), psdFixedMat);
         fixed.position.set(sideCfg.x, 2.45, dz);
         stGroup.add(fixed);
 
@@ -748,7 +748,7 @@ export function createWorld(canvas, profile) {
       new THREE.PlaneGeometry(3.4, 0.86),
       new THREE.MeshBasicMaterial({ map: createTransferSignTexture(st) })
     );
-    trSign.position.set(3.2, 4.65, zCenter + 66);
+    trSign.position.set(4.2, 3.65, zCenter + 60);
     trSign.rotation.y = Math.PI;
     stGroup.add(trSign);
 
@@ -757,14 +757,14 @@ export function createWorld(canvas, profile) {
         new THREE.BoxGeometry(2.8, 0.06, 0.5),
         new THREE.MeshBasicMaterial({ color: 0x22f09a })
       );
-      stopLine.position.set(0, 0.21, 0);
+      stopLine.position.set(0, 0.21, 2.5);
       stGroup.add(stopLine);
 
       const marker = new THREE.Mesh(
         new THREE.PlaneGeometry(1.15, 1.15),
         new THREE.MeshBasicMaterial({ map: stopMarkerTex })
       );
-      marker.position.set(2.15, 2.65, 0);
+      marker.position.set(1.66, 3.28, 1.5);
       marker.rotation.y = Math.PI;
       stGroup.add(marker);
     }
@@ -812,8 +812,18 @@ export function createWorld(canvas, profile) {
 
   // V12: 내 열차 4량 외부 편성 (열차 밖 시점 전용!)
   const playerCars = [];
+  const playerDoorMeshes = [];
+  const extDoorMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.3, metalness: 0.25, emissive: 0x222830, emissiveIntensity: 0.35 });
   for (let i = 0; i < 4; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
+    // V19: 정차 시 PSD와 함께 실제로 슬라이드 개폐되는 외부 출입문 3짝!
+    for (const dz of [-4.6, 0.0, 4.6]) {
+      const dm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.15, 1.38), extDoorMat);
+      dm.position.set(1.56, 2.28, dz);
+      dm.userData.baseZ = dz;
+      pCar.add(dm);
+      playerDoorMeshes.push(dm);
+    }
     if (i === 1 || i === 2) pCar.add(buildSingleArmPantograph());
     const b1 = buildGtxBogie(); b1.position.set(0, 0, 5.8); pCar.add(b1);
     const b2 = buildGtxBogie(); b2.position.set(0, 0, -5.8); pCar.add(b2);
@@ -913,6 +923,9 @@ export function createWorld(canvas, profile) {
   }
 
   function setDoorsOpen(stationId, openRatio) {
+    for (const dm of playerDoorMeshes) {
+      dm.position.z = dm.userData.baseZ + openRatio * 1.18;
+    }
     const doors = stationDoorGroups[stationId];
     if (!doors) return;
     for (const d of doors) {

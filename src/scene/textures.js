@@ -255,35 +255,51 @@ export function createGtxSideTexture() {
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
 
-  g.fillStyle = '#f1f5f9';
+  // 깨끗한 화이트 차체 베이스
+  g.fillStyle = '#f4f7fa';
   g.fillRect(0, 0, 1024, 256);
 
+  // 양끝 스카이블루 포인트 (0..110, 914..1024)
   g.fillStyle = '#2496DF';
-  g.fillRect(0, 0, 130, 256);
-  g.fillRect(894, 0, 130, 256);
+  g.fillRect(0, 0, 110, 256);
+  g.fillRect(914, 0, 110, 256);
 
-  g.fillStyle = 'rgba(36, 150, 223, 0.35)';
-  for (let y = 16; y < 240; y += 16) {
-    g.fillRect(130, y, 70, 5);
-    g.fillRect(824, y, 70, 5);
+  // 다이아몬드 그라데이션 줄무늬
+  g.fillStyle = 'rgba(36, 150, 223, 0.32)';
+  for (let y = 18; y < 238; y += 18) {
+    g.fillRect(110, y, 16, 6);
+    g.fillRect(898, y, 16, 6);
   }
 
-  for (const dx of [240, 472, 704]) {
-    g.fillStyle = '#e2e8f0';
+  // 광폭 단문 출입문 3개 (겹침 제로: 246..326, 482..562, 718..798!)
+  for (const dx of [246, 482, 718]) {
+    g.fillStyle = '#e6ebf0';
     g.fillRect(dx, 26, 80, 224);
-    g.strokeStyle = '#64748b'; g.lineWidth = 4;
+    g.strokeStyle = '#64748b'; g.lineWidth = 3;
     g.strokeRect(dx, 26, 80, 224);
     g.fillStyle = '#B83B8E';
-    g.fillRect(dx + 4, 26, 72, 16);
+    g.fillRect(dx + 3, 26, 74, 15);
+    // 출입문 유리창 + 내부 밝은 실루엣
     g.fillStyle = '#1e293b';
-    g.fillRect(dx + 16, 62, 48, 86);
+    g.fillRect(dx + 16, 60, 48, 88);
+    g.fillStyle = 'rgba(226,240,255,0.42)';
+    g.fillRect(dx + 20, 64, 40, 80);
+    g.fillStyle = '#38bdf8';
+    g.fillRect(dx + 20, 122, 40, 18); // 스카이블루 시트 암시
   }
 
-  for (const wx of [146, 336, 568, 800]) {
-    g.fillStyle = '#1e293b';
-    g.fillRect(wx, 62, 120, 74);
-    g.fillStyle = 'rgba(255,244,210,0.48)';
-    g.fillRect(wx + 8, 70, 104, 58);
+  // 측면 창문 4개 (출입문과 20px 이상 완벽 분리!)
+  const wins = [[128, 98], [346, 116], [582, 116], [818, 78]];
+  for (const [wx, ww] of wins) {
+    g.fillStyle = '#1b2430';
+    g.fillRect(wx, 60, ww, 78);
+    // 내부 조명 + 스카이블루 시트 실루엣 (밖에서 객실 안이 보이게!)
+    const wg = g.createLinearGradient(0, 64, 0, 134);
+    wg.addColorStop(0, 'rgba(255,253,240,0.85)');
+    wg.addColorStop(0.55, 'rgba(186,216,245,0.52)');
+    wg.addColorStop(1, 'rgba(56,140,210,0.65)');
+    g.fillStyle = wg;
+    g.fillRect(wx + 5, 65, ww - 10, 68);
   }
 
   const tex = new THREE.CanvasTexture(c);
