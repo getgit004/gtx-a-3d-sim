@@ -527,3 +527,117 @@ export function createPsdFixedGlassTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+
+// V11: 대곡역 승강장 화강석 타일 바닥 (IMG_0749/0750)
+export function createGraniteTileTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c8ccd0';
+  g.fillRect(0, 0, 512, 512);
+  // 미세 화강석 반점
+  for (let i = 0; i < 4500; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512;
+    const v = 165 + Math.floor(Math.random() * 55);
+    g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+    g.fillRect(x, y, 2, 2);
+  }
+  // 타일 줄눈 (8x8)
+  g.strokeStyle = 'rgba(70,76,84,0.32)';
+  g.lineWidth = 2;
+  for (let p = 0; p <= 512; p += 64) {
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
+    g.beginPath(); g.moveTo(0, p); g.lineTo(512, p); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 44);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// V11: 대곡역 금속 벽면 패널 + 노란 출구 강조벽 / 주황 소화전 (IMG_0749)
+export function createPlatformWallPanelTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9aa0a6';
+  g.fillRect(0, 0, 1024, 256);
+  // 세로/가로 알루미늄 복합 패널 이음선
+  g.strokeStyle = '#4f555c';
+  g.lineWidth = 3;
+  for (let x = 0; x <= 1024; x += 128) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke();
+  }
+  for (let y = 0; y <= 256; y += 64) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke();
+  }
+  // 우측 노란색 '나가는 곳' 포인트 월 (IMG_0749!)
+  g.fillStyle = '#eab308';
+  g.fillRect(790, 0, 175, 256);
+  g.fillStyle = '#18181b';
+  g.font = '900 28px Pretendard, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('나가는 곳', 878, 128);
+  g.font = '700 16px Pretendard, sans-serif';
+  g.fillText('Exit · B8', 878, 158);
+  // 주황색 소화전 캐비닛 (IMG_0749!)
+  g.fillStyle = '#ea580c';
+  g.fillRect(710, 48, 66, 178);
+  g.strokeStyle = '#9a3412';
+  g.lineWidth = 3;
+  g.strokeRect(710, 48, 66, 178);
+  g.fillStyle = '#fff7ed';
+  g.font = '700 11px Pretendard, sans-serif';
+  g.fillText('소화전', 743, 138);
+  // 상단 밝은 간접등 반사
+  const topGrad = g.createLinearGradient(0, 0, 0, 38);
+  topGrad.addColorStop(0, 'rgba(255,255,255,0.55)');
+  topGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = topGrad;
+  g.fillRect(0, 0, 1024, 38);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(6, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// V11: 대곡역 PSD 상단 화이트 역명 헤더 띠 (IMG_0749!)
+export function createPsdHeaderBannerTexture(station, prevSt = null, nextSt = null) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f1f5f9';
+  g.fillRect(0, 0, 1024, 106);
+  // 하단 마젠타 포인트 라인
+  g.fillStyle = '#a85595';
+  g.fillRect(0, 106, 1024, 22);
+  g.fillStyle = '#1f2937';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (prevSt) {
+    g.font = '700 24px Pretendard, sans-serif';
+    g.fillText(`← ${prevSt.name}`, 180, 54);
+  }
+  g.fillStyle = '#9A6292';
+  g.beginPath(); g.roundRect(380, 36, 62, 34, 8); g.fill();
+  g.fillStyle = '#ffffff';
+  g.font = '800 18px Pretendard, sans-serif';
+  g.fillText(station.code, 411, 53);
+  g.fillStyle = '#111827';
+  g.font = '900 44px Pretendard, sans-serif';
+  g.fillText(station.name, 535, 56);
+  if (nextSt) {
+    g.fillStyle = '#1f2937';
+    g.font = '700 24px Pretendard, sans-serif';
+    g.fillText(`${nextSt.name} →`, 844, 54);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(6, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

@@ -126,3 +126,32 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .cctv-grid i { width: 8px; height: 6px; background: linear-gradient(135deg, #475569, #1e293b); border: 1px solid #94a3b8; display: block; border-radius: 1px; }
 
 .toast { top: calc(var(--safe-t) + 52px) !important; left: auto !important; right: 12px !important; transform: none !important; padding: 7px 12px !important; font-size: 11px !important; max-width: 68% !important; white-space: normal !important; text-align: right !important; border-radius: 10px !important; background: rgba(10, 14, 22, 0.88) !important; }
+
+/* V11: 실사 GTX-A EMU-180 운전실 콘솔 (IMG_0745/0746!) */
+.cab-overlay { pointer-events: none; position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: flex-end; }
+.cab-wiper { position: absolute; bottom: 118px; left: 26%; width: 220px; height: 6px; background: #0f1216; border-radius: 3px; transform-origin: left center; transform: rotate(-142deg); box-shadow: 0 2px 6px rgba(0,0,0,0.65); }
+.cab-wiper::after { content: ''; position: absolute; left: 28px; top: 8px; width: 155px; height: 3px; background: #1e242b; border-radius: 2px; }
+.cab-desk { width: 100%; height: 122px; padding: 6px 6px 4px; box-sizing: border-box; display: grid; grid-template-columns: 0.92fr 0.48fr 2.1fr 1.05fr; gap: 5px; align-items: end; background: linear-gradient(180deg, #3a3f46 0%, #24282e 22%, #181b20 100%); border-top: 3px solid #525964; box-shadow: 0 -8px 26px rgba(0,0,0,0.75), inset 0 2px 0 rgba(255,255,255,0.16); }
+.cab-pod { background: #12151a; border: 2px solid #3c424c; border-radius: 7px; padding: 3px; height: 106px; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; justify-content: center; align-items: center; box-shadow: inset 0 2px 8px rgba(0,0,0,0.8); }
+.cab-pod.center-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #1d2128; }
+.cab-pod.right-wing { display: grid; grid-template-columns: 1.65fr 0.6fr; gap: 4px; padding: 3px; }
+.cab-screen { width: 100%; height: 100%; border-radius: 4px; display: block; background: #0a1220; border: 1px solid #2b323d; }
+.cab-screen.hitachi { background: #0047AB; border-color: #3b82f6; }
+.cab-lter { width: 100%; height: 24px; background: #1c222b; border: 1px solid #334155; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; padding: 0 5px; font-size: 9px; font-weight: 800; color: #38bdf8; box-sizing: border-box; }
+.cab-lter small { color: #f87171; }
+.cab-air { width: 62px; height: 62px; display: block; }
+.cab-lamp-row { display: flex; gap: 8px; }
+.cab-lamp-row i { width: 11px; height: 11px; border-radius: 50%; display: block; border: 1px solid rgba(255,255,255,0.4); }
+.cab-lamp-row i.r { background: #dc2626; box-shadow: 0 0 6px #ef4444; }
+.cab-lamp-row i.g { background: #16a34a; box-shadow: 0 0 6px #22c55e; }
+.cab-lever-box { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #1e2228; border-radius: 4px; border: 1px solid #374151; }
+.lever-slot { width: 12px; height: 70px; background: #090b0f; border-radius: 6px; position: relative; border: 1px solid #4b5563; }
+.lever-knob { position: absolute; left: -8px; top: 30px; width: 28px; height: 10px; border-radius: 4px; background: linear-gradient(180deg, #9ca3af, #4b5563); border: 1px solid #e5e7eb; transition: top 0.14s ease-out; }
+.cab-lever-box small { font-size: 9px; font-weight: 800; color: #facc15; }
+@media (max-width: 520px) {
+  .cab-desk { height: 96px; grid-template-columns: 0.72fr 0.42fr 2.2fr 0.85fr; gap: 3px; }
+  .cab-pod { height: 82px; padding: 2px; }
+  .cab-wiper { bottom: 92px; width: 150px; }
+  .cab-air { width: 46px; height: 46px; }
+  .lever-slot { height: 50px; }
+}

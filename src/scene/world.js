@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=10';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=11';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -12,10 +12,10 @@ import {
   createHazardChevronTexture,
   createWallLightConeTexture,
   createGreenGlowTexture,
-  createWoodCeilingTexture,
+  createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=10';
+} from './textures.js?v=11';
 
 export function buildTrackProfile() {
   const step = 10;
@@ -449,6 +449,31 @@ export function createWorld(canvas, profile) {
   scene.add(gGlowInst);
   scene.add(ribInst);
 
+  // V11: 터널 중앙 콘크리트 배수/점검 통로 턱 + 좌우 케이블 덕트 선반 (IMG_0745/0746!)
+  const ductMat = new THREE.MeshStandardMaterial({ color: 0x4b4f4a, roughness: 0.85, metalness: 0.08 });
+  const centerSpineInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.34, 18.2), ductMat, tunnelSteps.length);
+  const sideLedgeInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.68, 0.42, 18.2), ductMat, tunnelSteps.length * 2);
+  let sli = 0;
+  for (let k = 0; k < tunnelSteps.length; k++) {
+    const z = tunnelSteps[k];
+    const s = profile.sample(z);
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    dummy.position.set(s.x + nx * MID, s.y + 0.14, z + nz * MID);
+    dummy.rotation.order = 'YXZ';
+    dummy.rotation.set(-s.pitch, s.yaw, 0);
+    dummy.updateMatrix();
+    centerSpineInst.setMatrixAt(k, dummy.matrix);
+
+    for (const lat of [3.35, OPP - 3.35]) {
+      dummy.position.set(s.x + nx * lat, s.y + 1.02, z + nz * lat);
+      dummy.rotation.set(-s.pitch, s.yaw, 0);
+      dummy.updateMatrix();
+      sideLedgeInst.setMatrixAt(sli++, dummy.matrix);
+    }
+  }
+  scene.add(centerSpineInst);
+  scene.add(sideLedgeInst);
+
   // 5. GTX-A 양측 상대식 대심도 정거장 (연신내역 IMG_0743 참고! 좌·우 모두 완전 마감!)
   const stationDoorGroups = {};
   const stopMarkerTex = createStopMarkerTexture();
@@ -466,9 +491,9 @@ export function createWorld(canvas, profile) {
 
     const len = 190;
     const zCenter = -55;
-    const platMat = new THREE.MeshStandardMaterial({ color: 0xcbd0d6, roughness: 0.62, metalness: 0.08 });
+    const platMat = new THREE.MeshStandardMaterial({ map: createGraniteTileTexture(), roughness: 0.38, metalness: 0.14 });
     const ceilMat = new THREE.MeshStandardMaterial({ map: createWoodCeilingTexture(), roughness: 0.72 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x454952, roughness: 0.75 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: createPlatformWallPanelTexture(), roughness: 0.52, metalness: 0.25 });
     const magentaMat = new THREE.MeshBasicMaterial({ color: 0xB83B8E });
     const silverMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.65, roughness: 0.30 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.30, metalness: 0.7, roughness: 0.1 });
@@ -554,8 +579,9 @@ export function createWorld(canvas, profile) {
     const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.82, roughness: 0.18, metalness: 0.42 });
     const coatColors = [0x1e293b, 0x334155, 0x7c2d12, 0x1e3a8a, 0x4c1d95, 0x374151, 0x991b1b, 0x0f766e];
     for (const sideCfg of [{ x: 1.98, anim: true }, { x: OPP - 1.98, anim: false }]) {
-      const psdBand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.30, len), magentaMat);
-      psdBand.position.set(sideCfg.x, 3.88, zCenter);
+      const psdHeaderMat = new THREE.MeshBasicMaterial({ map: createPsdHeaderBannerTexture(st, prevSt, nextSt) });
+      const psdBand = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, len), psdHeaderMat);
+      psdBand.position.set(sideCfg.x, 4.02, zCenter);
       stGroup.add(psdBand);
 
       const redLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, len), new THREE.MeshBasicMaterial({ color: 0xef4444 }));

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>GTX-A 3D 대심도 시뮬레이터</title>
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
   <script type="importmap">
   {
     "imports": {
@@ -21,14 +21,27 @@
             <div id="cabOverlay" class="cab-overlay">
         <div class="cab-pillar-l"></div>
         <div class="cab-pillar-r"></div>
-        <div class="sunblind"></div>
+        <div class="cab-wiper"></div>
         <div class="cab-desk">
-          <div class="cab-mon cctv">
-            <div class="cctv-grid"><i></i><i></i><i></i><i></i></div>
-            <span>CCTV</span>
+          <div class="cab-pod left-wing">
+            <canvas id="cabCctv" width="160" height="88" class="cab-screen"></canvas>
+            <div class="cab-lter"><span>GTX-A</span><small>LTE-R</small></div>
           </div>
-          <div class="cab-hood"><span>GTX-A · EMU-180</span></div>
-          <div class="cab-mon right"><span>TCMS</span><small>정상</small></div>
+          <div class="cab-pod air-pod">
+            <canvas id="cabAirGauge" width="84" height="84" class="cab-air"></canvas>
+            <div class="cab-lamp-row"><i class="r"></i><i class="g"></i></div>
+          </div>
+          <div class="cab-pod center-dual">
+            <canvas id="cabTcms" width="188" height="106" class="cab-screen"></canvas>
+            <canvas id="cabAtp" width="188" height="106" class="cab-screen hitachi"></canvas>
+          </div>
+          <div class="cab-pod right-wing">
+            <canvas id="cabDu1" width="150" height="96" class="cab-screen"></canvas>
+            <div class="cab-lever-box">
+              <div class="lever-slot"><div class="lever-knob" id="cabLeverKnob"></div></div>
+              <small id="cabNotchTxt">N</small>
+            </div>
+          </div>
         </div>
       </div>
       <div class="hud-top">
@@ -85,7 +98,7 @@
 
     <div class="modal" id="lobby">
       <div class="card">
-        <div class="badge">Three.js WebGL · GTX-A V10</div>
+        <div class="badge">Three.js WebGL · GTX-A V11</div>
         <h1>GTX-A 대심도 3D</h1>
         <p>국가철도공단 공식 철도거리표 · 좌측통행 고증 · TBM 대심도 터널 · Animated 스크린도어</p>
         <div class="spec-list">
@@ -125,6 +138,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=10"></script>
+  <script type="module" src="src/main.js?v=11"></script>
 </body>
 </html>

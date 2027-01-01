@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=10';
-import { TrainPhysics } from './physics/trainPhysics.js?v=10';
-import { RailSound } from './audio/sound.js?v=10';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=10';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=11';
+import { TrainPhysics } from './physics/trainPhysics.js?v=11';
+import { RailSound } from './audio/sound.js?v=11';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 
@@ -400,3 +400,123 @@ window.addEventListener('resize', () => world.resize());
 world.resize();
 renderNotches();
 requestAnimationFrame(loop);
+
+
+function drawCabConsole(st, speedKmh, limitKmh, nextStName) {
+  // 1) CCTV 4분할 (IMG_0746!)
+  const cctv = document.getElementById('cabCctv');
+  if (cctv) {
+    const g = cctv.getContext('2d');
+    const w = cctv.width, h = cctv.height;
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h);
+    for (let q = 0; q < 4; q++) {
+      const qx = (q % 2) * (w / 2), qy = Math.floor(q / 2) * (h / 2);
+      g.fillStyle = q % 2 === 0 ? '#27303d' : '#1f2937';
+      g.fillRect(qx + 2, qy + 2, w / 2 - 4, h / 2 - 4);
+      // 객실 천장 형광등 원근선
+      g.strokeStyle = 'rgba(226,232,240,0.55)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(qx + 10, qy + 4); g.lineTo(qx + w / 4, qy + h / 2 - 4); g.stroke();
+      g.beginPath(); g.moveTo(qx + w / 2 - 10, qy + 4); g.lineTo(qx + w / 4, qy + h / 2 - 4); g.stroke();
+      g.fillStyle = '#38bdf8'; g.font = '700 8px sans-serif';
+      g.fillText(`C${q + 1}`, qx + 5, qy + 11);
+    }
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, h - 13, w, 13);
+    g.fillStyle = '#e2e8f0'; g.font = '700 8px sans-serif';
+    g.fillText(st.doorOpen ? '출입문 열림 · 승하차' : 'CCTV 정상 감시 중', 6, h - 4);
+  }
+  // 2) 아날로그 공기압 게이지 (PRESSURE GAUGE, IMG_0746!)
+  const air = document.getElementById('cabAirGauge');
+  if (air) {
+    const g = air.getContext('2d');
+    const r = air.width / 2;
+    g.clearRect(0, 0, air.width, air.height);
+    g.fillStyle = '#e5e7eb'; g.beginPath(); g.arc(r, r, r - 3, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#1f2937'; g.lineWidth = 3; g.stroke();
+    // 눈금
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+      g.strokeStyle = i >= 8 ? '#dc2626' : '#111827'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(r + Math.cos(a) * (r - 12), r + Math.sin(a) * (r - 12));
+      g.lineTo(r + Math.cos(a) * (r - 6), r + Math.sin(a) * (r - 6)); g.stroke();
+    }
+    // MR 바늘 (검정) & BC 바늘 (빨강)
+    const mrA = Math.PI * 0.75 + Math.min(1, st.mrBar / 10) * Math.PI * 1.5;
+    g.strokeStyle = '#111827'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(r, r); g.lineTo(r + Math.cos(mrA) * (r - 11), r + Math.sin(mrA) * (r - 11)); g.stroke();
+    const bcA = Math.PI * 0.75 + Math.min(1, st.bcBar / 10) * Math.PI * 1.5;
+    g.strokeStyle = '#dc2626'; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(r, r); g.lineTo(r + Math.cos(bcA) * (r - 13), r + Math.sin(bcA) * (r - 13)); g.stroke();
+  }
+  // 3) TCMS 운전 정보 화면 (IMG_0745/0746!)
+  const tcms = document.getElementById('cabTcms');
+  if (tcms) {
+    const g = tcms.getContext('2d');
+    g.fillStyle = '#09111f'; g.fillRect(0, 0, tcms.width, tcms.height);
+    g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, tcms.width, 18);
+    g.fillStyle = '#f8fafc'; g.font = '800 10px sans-serif';
+    g.fillText(`TCMS · ${nextStName || '운정중앙'}`, 6, 12);
+    g.fillStyle = '#facc15'; g.fillText(st.dir < 0 ? '후진 R' : '전진 F', tcms.width - 42, 12);
+    // 8량 편성도
+    const cars = ['TC1','M1','M2','T1','T2','M3','M4','TC2'];
+    cars.forEach((lbl, i) => {
+      const cx = 6 + i * 22;
+      g.fillStyle = st.doorOpen ? '#f59e0b' : (st.notchIdx < 4 ? '#22c55e' : '#38bdf8');
+      g.fillRect(cx, 32, 19, 20);
+      g.fillStyle = '#020617'; g.font = '800 7px sans-serif';
+      g.fillText(lbl, cx + 2, 45);
+    });
+    g.fillStyle = '#cbd5e1'; g.font = '700 9px sans-serif';
+    g.fillText(`전압: 25.0 kV   속도: ${Math.round(speedKmh)} km/h`, 6, 72);
+    g.fillStyle = st.doorOpen ? '#fbbf24' : '#4ade80';
+    g.fillText(`출입문: ${st.doorOpen ? 'OPEN' : 'CLOSED'}   신호: ${st.z > 12350 ? 'ATC' : 'ATP'}`, 6, 90);
+  }
+  // 4) HITACHI 파란 원형 ATP / TVM430 모니터 (IMG_0745/0746!)
+  const catp = document.getElementById('cabAtp');
+  if (catp) {
+    const g = catp.getContext('2d');
+    const w = catp.width, h = catp.height;
+    g.fillStyle = '#0047AB'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e0f2fe'; g.font = '800 9px sans-serif';
+    g.fillText('HITACHI', 6, 12);
+    g.fillText(`${Math.round(limitKmh)}`, w - 26, 12);
+    // 원형 속도계
+    const cx = 56, cy = 58, r = 38;
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, r, Math.PI * 0.72, Math.PI * 2.28); g.stroke();
+    const ang = Math.PI * 0.72 + Math.min(1, speedKmh / 200) * (Math.PI * 1.56);
+    g.strokeStyle = '#fde047'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ang) * (r - 6), cy + Math.sin(ang) * (r - 6)); g.stroke();
+    g.fillStyle = '#ffffff'; g.font = '900 18px sans-serif'; g.textAlign = 'center';
+    g.fillText(String(Math.round(speedKmh)), cx, cy + 16);
+    g.textAlign = 'left';
+    // 우측 목표속도 바
+    g.strokeStyle = '#93c5fd'; g.lineWidth = 1.5; g.strokeRect(126, 22, 22, 68);
+    const barH = Math.min(66, (speedKmh / 200) * 66);
+    g.fillStyle = speedKmh > limitKmh ? '#ef4444' : '#38bdf8';
+    g.fillRect(127, 89 - barH, 20, barH);
+    g.fillStyle = '#facc15'; g.fillRect(122, 89 - (limitKmh / 200) * 66, 30, 3);
+  }
+  // 5) DU1 견인/제동 메타 (IMG_0745!)
+  const du1 = document.getElementById('cabDu1');
+  if (du1) {
+    const g = du1.getContext('2d');
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, du1.width, du1.height);
+    for (let i = 0; i < 3; i++) {
+      const cy = 20 + i * 28;
+      g.strokeStyle = '#ef4444'; g.lineWidth = 3;
+      g.beginPath(); g.arc(24, cy + 6, 12, Math.PI, Math.PI * 2); g.stroke();
+    }
+    const powerRatio = st.notchIdx < 4 ? (4 - st.notchIdx) / 4 : (st.notchIdx - 4) / 4;
+    for (let b = 0; b < 6; b++) {
+      const y = 14 + b * 12;
+      g.fillStyle = '#1e293b'; g.fillRect(58, y, 82, 8);
+      g.fillStyle = st.notchIdx < 4 ? '#facc15' : '#38bdf8';
+      g.fillRect(58, y, Math.min(82, powerRatio * 82), 8);
+    }
+  }
+  // 6) 주간제어기 레버 위치 이동
+  const knob = document.getElementById('cabLeverKnob');
+  const nTxt = document.getElementById('cabNotchTxt');
+  if (knob) knob.style.top = `${Math.round(4 + (st.notchIdx / 8) * 56)}px`;
+  if (nTxt) nTxt.textContent = st.notch || 'N';
+}
