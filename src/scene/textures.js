@@ -291,18 +291,83 @@ export function createGtxSideTexture() {
   return tex;
 }
 
-export function createStationNamePlaque(station) {
+export function createStationNamePlaque(station, prevSt = null, nextSt = null) {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 112;
+  c.width = 768; c.height = 240;
   const g = c.getContext('2d');
-  g.fillStyle = '#1b2a24';
-  g.fillRect(0, 0, 512, 112);
-  g.fillStyle = '#B83B8E';
-  g.fillRect(0, 0, 512, 14);
+  g.clearRect(0, 0, 768, 240);
+
+  // 좌측 다크 그레이 이전역 패널 (IMG_0751!)
+  g.fillStyle = '#33363b';
+  g.beginPath(); g.roundRect(0, 44, 210, 144, [10, 0, 0, 10]); g.fill();
+  if (prevSt) {
+    g.fillStyle = '#1d2024';
+    g.beginPath(); g.roundRect(68, 64, 74, 26, 6); g.fill();
+    g.fillStyle = '#f8fafc';
+    g.font = '800 17px Pretendard, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(prevSt.code, 105, 77);
+    g.font = '800 32px Pretendard, sans-serif';
+    g.fillText(prevSt.name, 105, 118);
+    g.fillStyle = '#cbd5e1';
+    g.font = '600 16px Pretendard, sans-serif';
+    g.fillText(prevSt.en.split(' ')[0], 105, 152);
+  }
+
+  // 우측 다크 그레이 다음역 패널 (IMG_0751!)
+  g.fillStyle = '#33363b';
+  g.beginPath(); g.roundRect(558, 44, 210, 144, [0, 10, 10, 0]); g.fill();
+  if (nextSt) {
+    g.fillStyle = '#1d2024';
+    g.beginPath(); g.roundRect(616, 64, 74, 26, 6); g.fill();
+    g.fillStyle = '#f8fafc';
+    g.font = '800 17px Pretendard, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(nextSt.code, 653, 77);
+    g.font = '800 32px Pretendard, sans-serif';
+    g.fillText(nextSt.name + ' →', 660, 118);
+    g.fillStyle = '#cbd5e1';
+    g.font = '600 16px Pretendard, sans-serif';
+    g.fillText(nextSt.en.split(' ')[0], 653, 152);
+  }
+
+  // 중앙 화이트 말풍선 프레임 + 핑크-마젠타 테두리 & 꼬리 (IMG_0751!)
   g.fillStyle = '#f8fafc';
-  g.font = '800 50px Pretendard, sans-serif';
+  g.strokeStyle = '#9A6292';
+  g.lineWidth = 10;
+  g.beginPath();
+  g.moveTo(212, 22);
+  g.lineTo(556, 22);
+  g.quadraticCurveTo(570, 22, 570, 36);
+  g.lineTo(570, 184);
+  g.quadraticCurveTo(570, 198, 556, 198);
+  g.lineTo(548, 198);
+  g.lineTo(568, 232); // 말풍선 꼬리!
+  g.lineTo(506, 198);
+  g.lineTo(212, 198);
+  g.quadraticCurveTo(198, 198, 198, 184);
+  g.lineTo(198, 36);
+  g.quadraticCurveTo(198, 22, 212, 22);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  // 역번호 블랙 배지
+  g.fillStyle = '#181a1f';
+  g.beginPath(); g.roundRect(334, 42, 100, 34, 8); g.fill();
+  g.fillStyle = '#ffffff';
+  g.font = '800 22px Pretendard, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(`${station.name}  ${station.en}`, 256, 64);
+  g.fillText(station.code, 384, 59);
+
+  // 현재 역명 (크고 선명하게!)
+  g.fillStyle = '#111827';
+  g.font = '900 66px Pretendard, sans-serif';
+  g.fillText(station.name, 384, 120);
+  g.fillStyle = '#334155';
+  g.font = '700 24px Pretendard, sans-serif';
+  g.fillText(station.en, 384, 168);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

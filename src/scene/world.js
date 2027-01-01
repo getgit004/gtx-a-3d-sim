@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=9';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=10';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=9';
+} from './textures.js?v=10';
 
 export function buildTrackProfile() {
   const step = 10;
@@ -347,6 +347,33 @@ export function createWorld(canvas, profile) {
   scene.add(hazardInst);
   scene.add(armInst);
 
+  // V10: IMG_0752 실사 강체전차선 실리콘 애자(주름진 다크 애자) + 알루미늄 클램프 암!
+  const insRibMat = new THREE.MeshStandardMaterial({ color: 0x3f3c3a, roughness: 0.55, metalness: 0.15 });
+  const armClampMat = new THREE.MeshStandardMaterial({ color: 0xb8bdc2, roughness: 0.35, metalness: 0.72 });
+  const catInsInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 8), insRibMat, tunnelSteps.length * 2);
+  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.09, 0.14), armClampMat, tunnelSteps.length * 2);
+  let cii = 0;
+  for (let k = 0; k < tunnelSteps.length; k++) {
+    const z = tunnelSteps[k];
+    const s = profile.sample(z);
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    for (const tc of [0, OPP]) {
+      const sign = tc === 0 ? 1 : -1;
+      dummy.position.set(s.x + nx * (tc + sign * 0.42), s.y + 5.42, z + nz * (tc + sign * 0.42));
+      dummy.rotation.order = 'YXZ';
+      dummy.rotation.set(0, s.yaw, sign * 1.15);
+      dummy.updateMatrix();
+      catInsInst.setMatrixAt(cii, dummy.matrix);
+
+      dummy.position.set(s.x + nx * (tc + sign * 0.16), s.y + 5.26, z + nz * (tc + sign * 0.16));
+      dummy.rotation.set(0, s.yaw, 0);
+      dummy.updateMatrix();
+      catClampInst.setMatrixAt(cii++, dummy.matrix);
+    }
+  }
+  scene.add(catInsInst);
+  scene.add(catClampInst);
+
   // V6: 벽면 조명 삼각형 빛줄기(라이트 콘, IMG_0745/0746!) + 녹색 신호 글로우 + 아치 리브!
   const coneTex = createWallLightConeTexture();
   const coneMat = new THREE.MeshBasicMaterial({
@@ -426,7 +453,10 @@ export function createWorld(canvas, profile) {
   const stationDoorGroups = {};
   const stopMarkerTex = createStopMarkerTexture();
 
-  for (const st of GTX_A_STATIONS) {
+  for (let stIdx = 0; stIdx < GTX_A_STATIONS.length; stIdx++) {
+    const st = GTX_A_STATIONS[stIdx];
+    const prevSt = stIdx > 0 ? GTX_A_STATIONS[stIdx - 1] : null;
+    const nextSt = stIdx < GTX_A_STATIONS.length - 1 ? GTX_A_STATIONS[stIdx + 1] : null;
     if (st.z === 0) continue;
     const s = profile.sample(st.z);
     const stGroup = new THREE.Group();
@@ -468,12 +498,21 @@ export function createWorld(canvas, profile) {
     const trackCeil = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.48, len), trackCeilMat);
     trackCeil.position.set(MID, 5.82, zCenter);
     stGroup.add(trackCeil);
-    const platCeilL = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.42, len), platCeilMat);
-    platCeilL.position.set(4.98, 5.15, zCenter);
-    stGroup.add(platCeilL);
-    const platCeilR = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.42, len), platCeilMat);
-    platCeilR.position.set(OPP - 4.98, 5.15, zCenter);
-    stGroup.add(platCeilR);
+    const woodCeilMat = new THREE.MeshStandardMaterial({ map: createWoodCeilingTexture(), roughness: 0.70 });
+    // 좌측 승강장: PSD 앞 화이트 패널 + 벽 쪽 우드 루버 (IMG_0749/0750!)
+    const pCeilLWhite = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.40, len), platCeilMat);
+    pCeilLWhite.position.set(3.58, 5.16, zCenter);
+    stGroup.add(pCeilLWhite);
+    const pCeilLWood = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.40, len), woodCeilMat);
+    pCeilLWood.position.set(6.58, 5.16, zCenter);
+    stGroup.add(pCeilLWood);
+    // 우측 승강장: 동일 2단 분리 천장
+    const pCeilRWhite = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.40, len), platCeilMat);
+    pCeilRWhite.position.set(OPP - 3.58, 5.16, zCenter);
+    stGroup.add(pCeilRWhite);
+    const pCeilRWood = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.40, len), woodCeilMat);
+    pCeilRWood.position.set(OPP - 6.58, 5.16, zCenter);
+    stGroup.add(pCeilRWood);
 
     const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 6.0, len), wallMat);
     wallL.position.set(7.6, 2.95, zCenter);
@@ -566,9 +605,9 @@ export function createWorld(canvas, profile) {
     stationDoorGroups[st.id] = doors;
 
     // 연신내역 스타일 역명판 & 갈아타는 곳 안내판
-    const plaqueMat = new THREE.MeshBasicMaterial({ map: createStationNamePlaque(st) });
+    const plaqueMat = new THREE.MeshBasicMaterial({ map: createStationNamePlaque(st, prevSt, nextSt), transparent: true });
     for (const sz of [zCenter - 32, zCenter + 12, zCenter + 48]) {
-      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.84), plaqueMat);
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.32), plaqueMat);
       plaque.position.set(2.05, 4.45, sz);
       plaque.rotation.y = -Math.PI * 0.5;
       stGroup.add(plaque);
