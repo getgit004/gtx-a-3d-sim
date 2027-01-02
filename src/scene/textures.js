@@ -303,27 +303,27 @@ export function createGtxFrontTexture() {
   return tex;
 }
 
-export function createGtxSideTexture(isCabCar = false) {
+export function createGtxSideTexture(mode = false) {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
 
-  // V83: IMG_0758 실차 공식 펄화이트(#f2f2ef) + 슬레이트 스틸블루(#6a93ad)
+  const isCab = mode === true || mode === 'cabR' || mode === 'cabL';
+  const noseLeft = mode === 'cabL';
+  const noseRight = mode === 'cabR' || mode === true;
+
+  // V84: IMG_0758 공식 펄화이트(#f2f2ef) + 슬레이트 스틸블루(#6a93ad)
+  // 1호차 비대칭: 앞쪽(전두부)만 192px + GTX-A + Door #1 + 14열 X격자 / 뒤쪽(2호차 연결부)은 2호차와 동일한 96px + 10열!
   const gtxBlue = '#6a93ad';
   g.fillStyle = '#f2f2ef';
   g.fillRect(0, 0, 1024, 256);
 
-  // 양끝 솔리드 슬레이트 스틸블루 (선두차는 Door #1 뒷끝 192 / 832에서 딱 종료 -> 긴 파란 벽 절반 이하 축소!)
+  const blueL = noseLeft ? 192 : 96;
+  const blueR = noseRight ? 192 : 96;
   g.fillStyle = gtxBlue;
-  if (isCabCar) {
-    g.fillRect(0, 0, 192, 256);
-    g.fillRect(832, 0, 192, 256);
-  } else {
-    g.fillRect(0, 0, 96, 256);
-    g.fillRect(928, 0, 96, 256);
-  }
+  g.fillRect(0, 0, blueL, 256);
+  g.fillRect(1024 - blueR, 0, blueR, 256);
 
-  // IMG_0758 특유의 촘촘한 화이트/블루 다이아몬드 격자(Lattice) 페이드!
   const drawLattice = (xStart, dir, cols) => {
     const pitchX = 11;
     const pitchY = 16;
@@ -355,24 +355,20 @@ export function createGtxSideTexture(isCabCar = false) {
     }
   };
 
-  if (isCabCar) {
-    // 선두차: Door #1(112..190 / 834..912) 바로 뒤부터 첫 번째 객실 창문 위까지 다이아몬드 격자!
-    drawLattice(194, 1, 14);
-    drawLattice(830, -1, 14);
-  } else {
-    drawLattice(98, 1, 10);
-    drawLattice(926, -1, 10);
-  }
+  drawLattice(blueL + 2, 1, noseLeft ? 14 : 10);
+  drawLattice(1024 - blueR - 2, -1, noseRight ? 14 : 10);
 
-  // 세로 화이트 GTX-A 로고 (코 분리선 ~ Door #1 앞끝 사이 정중앙, 아래→위!)
-  g.save();
-  g.fillStyle = 'rgba(255,255,255,0.95)';
-  g.font = '900 28px Pretendard, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.translate(56, 128); g.rotate(-Math.PI * 0.5);
-  g.fillText('GTX-A', 0, 0);
-  g.restore();
-  if (isCabCar) {
+  // 세로 화이트 GTX-A 로고 (전두부 쪽 끝단에만, 아래→위!)
+  if (noseLeft) {
+    g.save();
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.font = '900 28px Pretendard, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.translate(56, 128); g.rotate(-Math.PI * 0.5);
+    g.fillText('GTX-A', 0, 0);
+    g.restore();
+  }
+  if (noseRight) {
     g.save();
     g.fillStyle = 'rgba(255,255,255,0.95)';
     g.font = '900 28px Pretendard, sans-serif';
@@ -381,11 +377,25 @@ export function createGtxSideTexture(isCabCar = false) {
     g.fillText('GTX-A', 0, 0);
     g.restore();
   }
+  if (!isCab) {
+    g.save();
+    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.font = '900 22px Pretendard, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.translate(48, 128); g.rotate(-Math.PI * 0.5);
+    g.fillText('GTX-A', 0, 0);
+    g.restore();
+  }
 
-  // 객실 라운드 코너 다크 창문 (선두차는 [-6.80, 0, +6.80] 문 사이 대칭 2쌍씩!)
-  const winPairs = isCabCar
-    ? [[238, 86], [350, 86], [588, 86], [700, 86]]
-    : [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
+  // 객실 창문: 1호차는 앞문(-6.80)↔중간문(0)↔뒷문(+4.825) 사이 정확한 위치!
+  //   cabR(nose=1024): Door1=873(834..912), Door2=512(473..551), Door3=256(217..295)
+  //   cabL(nose=0):    Door1=151(112..190), Door2=512(473..551), Door3=768(729..807)
+  const winPairs = mode === 'cabR'
+    ? [[118, 76], [318, 68], [394, 68], [588, 86], [700, 86]]
+    : mode === 'cabL'
+      ? [[238, 86], [350, 86], [562, 68], [638, 68], [830, 76]]
+      : [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
+
   for (const [wx, ww] of winPairs) {
     g.fillStyle = '#1d242c';
     g.beginPath(); g.roundRect(wx, 94, ww, 62, 8); g.fill();
@@ -397,16 +407,14 @@ export function createGtxSideTexture(isCabCar = false) {
     g.beginPath(); g.roundRect(wx + 4, 98, ww - 8, 54, 6); g.fill();
   }
 
-  // 하단 A701 차호 (IMG_0758 실차 위치!)
-  if (isCabCar) {
+  // 하단 A701 차호 (1호차!)
+  if (isCab) {
     g.fillStyle = '#1e293b';
     g.font = '700 13px Pretendard, sans-serif';
     g.textAlign = 'center';
-    g.fillText('A701', 392, 198);
-    g.fillText('A701', 632, 198);
+    g.fillText('A701', noseRight ? 632 : 392, 198);
   }
 
-  // 하단 미세 셔틀라인
   g.fillStyle = 'rgba(15, 23, 42, 0.16)';
   g.fillRect(0, 238, 1024, 6);
 

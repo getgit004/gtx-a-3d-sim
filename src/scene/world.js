@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=83';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=84';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=83';
+} from './textures.js?v=84';
 
 
 
@@ -270,9 +270,8 @@ function buildSingleCar(isFront, mats) {
     sharpSide.computeVertexNormals();
     return sharpSide;
   };
-  const sMat = isFront ? mats.sideCab : mats.side;
-  car.add(new THREE.Mesh(makeBarrelSideGeo(1), sMat));
-  car.add(new THREE.Mesh(makeBarrelSideGeo(-1), sMat));
+  car.add(new THREE.Mesh(makeBarrelSideGeo(1), isFront ? mats.sideCabR : mats.side));
+  car.add(new THREE.Mesh(makeBarrelSideGeo(-1), isFront ? mats.sideCabL : mats.side));
 
   // 차체 내부 바닥/끝단 마개 (배럴 단면과 1:1 일치 -> 속이 비어 보이지 않게!)
   const barrelShape = new THREE.Shape();
@@ -1071,6 +1070,29 @@ export function createWorld(canvas, profile) {
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.30, metalness: 0.7, roughness: 0.1 });
     const ledMat = new THREE.MeshBasicMaterial({ color: 0xfffef8 });
 
+    // V84: 전 역 노반 하부 콘크리트 바닥판 (18.2m -> 선로 아래 검은 구멍 완전 제거!)
+    const stSlabMat = new THREE.MeshStandardMaterial({ color: 0x2f343a, roughness: 0.92, emissive: 0x16191d, emissiveIntensity: 0.38 });
+    const stSlab = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.32, len + 10), stSlabMat);
+    stSlab.position.set(MID, -0.24, zCenter);
+    stGroup.add(stSlab);
+
+    // V84: 운정중앙(X101, 0.00km 시종착역) 뒤쪽 마감 콘크리트 벽 + 양선 차막이!
+    if (st.id === 'unjeong') {
+      const endWall = new THREE.Mesh(new THREE.BoxGeometry(18.6, 6.6, 0.8), new THREE.MeshStandardMaterial({ color: 0x262a2f, roughness: 0.92, emissive: 0x14171a, emissiveIntensity: 0.35 }));
+      endWall.position.set(MID, 3.0, zCenter - len * 0.5 - 2.0);
+      stGroup.add(endWall);
+      const bufMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5, emissive: 0x3f0a0a, emissiveIntensity: 0.3 });
+      const bufStripe = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      for (const bx of [0, OPP]) {
+        const bf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.1, 0.9), bufMat);
+        bf.position.set(bx, 0.72, zCenter - len * 0.5 - 0.6);
+        stGroup.add(bf);
+        const bs = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 0.94), bufStripe);
+        bs.position.set(bx, 0.95, zCenter - len * 0.5 - 0.6);
+        stGroup.add(bs);
+      }
+    }
+
     // 양측 승강장 바닥 (+X 왼쪽 = 본선, -X 오른쪽 = 맞은편 상행!)
     const platL = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.15, len), platMat);
     platL.position.set(4.78, 0.58, zCenter);
@@ -1127,10 +1149,7 @@ export function createWorld(canvas, profile) {
       const cR = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.6, 0.68), colMat);
       cR.position.set(OPP - 5.4, 3.45, cz);
       stGroup.add(cR);
-      // V15: 두 선로 정중앙 사각 콘크리트 기둥 (IMG_0762/0764/0768!)
-      const cMid = new THREE.Mesh(new THREE.BoxGeometry(0.76, 5.9, 0.76), new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.78 }));
-      cMid.position.set(MID, 2.95, cz);
-      stGroup.add(cMid);
+      // V84: 선로 사이 cMid 기둥 제거 (열차 지붕 간섭·답답함 해소!)
     }
     // V15: 승강장 끝 금속 안전난간 & 출발 녹색 진행신호등 (IMG_0769!)
     const railMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.25 });
@@ -1278,7 +1297,8 @@ export function createWorld(canvas, profile) {
   const trainMats = {
     front: new THREE.MeshStandardMaterial({ map: createGtxFrontTexture('A019'), metalness: 0.22, roughness: 0.32, emissive: 0x162432, emissiveIntensity: 0.45 }),
     side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(false), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
-    sideCab: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(true), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
+    sideCabR: new THREE.MeshStandardMaterial({ map: createGtxSideTexture('cabR'), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
+    sideCabL: new THREE.MeshStandardMaterial({ map: createGtxSideTexture('cabL'), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     blueEnd: new THREE.MeshStandardMaterial({ color: 0x6a93ad, metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     roof: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.15, roughness: 0.45, emissive: 0x262c34, emissiveIntensity: 0.35 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.45, roughness: 0.65 })
@@ -1322,7 +1342,7 @@ export function createWorld(canvas, profile) {
   const doorLeafMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.28, metalness: 0.16, emissive: 0x1c242e, emissiveIntensity: 0.32, side: THREE.DoubleSide });
   const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
   const doorCentersZ = [-4.825, 0.0, 4.825];
-  const cabDoorCentersZ = [-6.80, 0.0, 6.80];
+  const cabDoorCentersZ = [-6.80, 0.0, 4.825];
 
   const oncomingCars = [];
   for (let i = 0; i < 8; i++) {
