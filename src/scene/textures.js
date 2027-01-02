@@ -196,107 +196,117 @@ export function createWoodCeilingTexture() {
   return tex;
 }
 
-export function createGtxFrontTexture() {
+export function createGtxFrontTexture(carNo = 'A701') {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  // V29: 실차(IMG_0831/0832/0833) 블루 차체 색 (#3c88d6)
-  g.fillStyle = '#3c88d6';
+  // V86: 차체·노즈와 100% 동일한 공식 슬레이트 스틸블루(#6a93ad) 베이스! (파란색 단차 0%!)
+  g.fillStyle = '#6a93ad';
   g.fillRect(0, 0, 512, 512);
 
-  // 상단/하단 입체 광택 그라데이션
-  const bg = g.createLinearGradient(0, 0, 0, 512);
-  bg.addColorStop(0, 'rgba(255,255,255,0.22)');
-  bg.addColorStop(0.55, 'rgba(255,255,255,0.0)');
-  bg.addColorStop(1, 'rgba(15,23,42,0.28)');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 512, 512);
-
-  // IMG_0831/0833 아이코닉 블랙 전면 마스크 (둥근 사다리꼴)
-  g.fillStyle = '#0b0f16';
+  // IMG_0833 실차처럼 상단~측면 끝까지 감싸는 풀-위드 글로시 블랙 마스크 (U자 하단만 블루 턱 노출!)
+  const mg = g.createLinearGradient(0, 0, 0, 420);
+  mg.addColorStop(0.0, '#0d1117');
+  mg.addColorStop(0.45, '#161c24');
+  mg.addColorStop(1.0, '#0a0d12');
+  g.fillStyle = mg;
   g.beginPath();
-  g.moveTo(46, 20);
-  g.quadraticCurveTo(256, 6, 466, 20);
-  g.quadraticCurveTo(492, 190, 444, 386);
-  g.quadraticCurveTo(256, 424, 68, 386);
-  g.quadraticCurveTo(20, 190, 46, 20);
+  g.moveTo(8, 0);
+  g.lineTo(504, 0);
+  g.quadraticCurveTo(506, 260, 444, 386);
+  g.quadraticCurveTo(380, 434, 256, 438);
+  g.quadraticCurveTo(132, 434, 68, 386);
+  g.quadraticCurveTo(6, 260, 8, 0);
   g.closePath();
   g.fill();
 
-  // 상단 블랙 바이저 안 주황색 LED 행선 표시기 (7761 GTX-A!)
-  g.fillStyle = '#290d06';
-  g.beginPath(); g.roundRect(108, 32, 296, 52, 8); g.fill();
-  g.fillStyle = '#ff6a22';
-  g.shadowColor = '#ff5a14';
-  g.shadowBlur = 10;
-  g.font = '800 32px Pretendard, sans-serif';
+  // 은은한 블랙 마스크 반사 하이라이트
+  const sg = g.createLinearGradient(0, 0, 512, 340);
+  sg.addColorStop(0.0, 'rgba(255,255,255,0.06)');
+  sg.addColorStop(0.5, 'rgba(255,255,255,0.00)');
+  sg.addColorStop(1.0, 'rgba(255,255,255,0.05)');
+  g.fillStyle = sg;
+  g.fill();
+
+  // 상단 LED 행선 표시기 (7761 GTX A)
+  g.fillStyle = 'rgba(255, 118, 42, 0.96)';
+  g.font = '800 22px Pretendard, monospace';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('7761  GTX A', 256, 59);
-  g.shadowBlur = 0;
+  g.fillText('7761  GTX A', 256, 52);
 
-  // 넓은 사각 파노라마 전면 유리창 (IMG_0831/0833!)
-  const glassG = g.createLinearGradient(80, 96, 432, 286);
-  glassG.addColorStop(0, '#334155');
-  glassG.addColorStop(0.28, '#1e293b');
-  glassG.addColorStop(0.65, '#0f172a');
-  glassG.addColorStop(1, '#263242');
-  g.fillStyle = glassG;
-  g.beginPath(); g.roundRect(74, 96, 364, 194, 12); g.fill();
-  // 유리 상단 실내 조명 반사
-  const refG = g.createLinearGradient(0, 98, 0, 180);
-  refG.addColorStop(0, 'rgba(255,255,255,0.22)');
-  refG.addColorStop(1, 'rgba(255,255,255,0.0)');
-  g.fillStyle = refG;
-  g.beginPath(); g.roundRect(84, 102, 344, 80, 8); g.fill();
+  // 넓은 사각 파노라마 전면 유리창 + 슬림 베젤 (IMG_0833!)
+  g.strokeStyle = '#2d3540';
+  g.lineWidth = 4;
+  g.beginPath(); g.roundRect(48, 86, 416, 186, 18); g.stroke();
+  const wg = g.createLinearGradient(0, 88, 0, 270);
+  wg.addColorStop(0.0, 'rgba(130,152,174,0.34)');
+  wg.addColorStop(0.45, 'rgba(42,56,72,0.72)');
+  wg.addColorStop(1.0, 'rgba(16,22,30,0.92)');
+  g.fillStyle = wg;
+  g.beginPath(); g.roundRect(52, 90, 408, 178, 15); g.fill();
 
-  // 실차(IMG_0833) 대각선 싱글 와이퍼!
-  g.strokeStyle = '#0f172a';
-  g.lineWidth = 9;
+  // 대각선 싱글 대형 와이퍼 (IMG_0833 정위치!)
+  g.strokeStyle = '#090b0f';
+  g.lineWidth = 7;
   g.lineCap = 'round';
-  g.beginPath(); g.moveTo(252, 288); g.lineTo(142, 134); g.stroke();
-  g.strokeStyle = '#475569';
-  g.lineWidth = 2.5;
-  g.beginPath(); g.moveTo(252, 288); g.lineTo(142, 134); g.stroke();
+  g.beginPath(); g.moveTo(246, 268); g.lineTo(108, 128); g.stroke();
+  g.fillStyle = '#1f2630';
+  g.beginPath(); g.arc(246, 268, 8, 0, Math.PI * 2); g.fill();
 
-  // 하단 가로 라이트바 (IMG_0831/0833: 좌우 도트 LED 화이트 전조등 + 안쪽 레드 미등 + 가운데 A701!)
-  g.fillStyle = '#181e28';
+  // IMG_0833 중앙 가로 슬릿 라이트 하우징 (좌·우 화이트 6x3 도트 LED + 안쪽 레드 미등 + 중앙 가로 루버!)
+  g.fillStyle = '#1e242c';
+  g.strokeStyle = '#6b7684';
+  g.lineWidth = 3;
   g.beginPath();
-  g.moveTo(88, 314); g.lineTo(424, 314); g.lineTo(398, 366); g.lineTo(114, 366);
-  g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(148,163,184,0.35)';
-  g.lineWidth = 1.5;
-  g.stroke();
+  g.moveTo(58, 308);
+  g.lineTo(454, 308);
+  g.quadraticCurveTo(452, 344, 414, 366);
+  g.lineTo(98, 366);
+  g.quadraticCurveTo(60, 344, 58, 308);
+  g.closePath();
+  g.fill(); g.stroke();
 
-  // 좌·우 도트 매트릭스 화이트 전조등
-  for (const bx of [108, 344]) {
-    g.fillStyle = 'rgba(255,255,255,0.28)';
-    g.beginPath(); g.roundRect(bx - 4, 324, 68, 32, 6); g.fill();
-    g.fillStyle = '#ffffff';
+  // 중앙 가로 유리/크롬 루버 바
+  g.strokeStyle = 'rgba(160,174,188,0.34)';
+  g.lineWidth = 1.6;
+  for (let ly = 318; ly <= 358; ly += 6) {
+    g.beginPath(); g.moveTo(188, ly); g.lineTo(324, ly); g.stroke();
+  }
+
+  // 화이트 도트 매트릭스 전조등 (좌·우 6x3!)
+  g.fillStyle = '#f8fbff';
+  for (const baseX of [86, 364]) {
     for (let r = 0; r < 3; r++) {
-      for (let col = 0; col < 5; col++) {
-        g.beginPath(); g.arc(bx + 6 + col * 12, 332 + r * 9, 3.6, 0, Math.PI * 2); g.fill();
+      for (let col = 0; col < 6; col++) {
+        g.beginPath();
+        g.arc(baseX + col * 11.5, 324 + r * 12, 3.6, 0, Math.PI * 2);
+        g.fill();
       }
     }
   }
-  // 안쪽 소형 레드 미등 도트 (IMG_0833 디테일!)
-  g.fillStyle = 'rgba(239,68,68,0.68)';
-  for (const rx of [178, 312]) {
+  // 안쪽 레드 도트 미등 (좌·우 3x3!)
+  g.fillStyle = '#ef4444';
+  for (const baseX of [162, 326]) {
     for (let r = 0; r < 3; r++) {
-      for (let col = 0; col < 2; col++) {
-        g.beginPath(); g.arc(rx + col * 10, 332 + r * 9, 2.8, 0, Math.PI * 2); g.fill();
+      for (let col = 0; col < 3; col++) {
+        g.beginPath();
+        g.arc(baseX + col * 10, 326 + r * 11, 2.8, 0, Math.PI * 2);
+        g.fill();
       }
     }
   }
-  // 중앙 차호 A701
-  g.fillStyle = '#f8fafc';
-  g.font = '800 32px Pretendard, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('A701', 256, 342);
 
-  // 하단 다크 언더라인
-  g.fillStyle = '#1f2937';
+  // 중앙 A701 차호 (작고 선명하게)
+  g.fillStyle = 'rgba(241,245,249,0.92)';
+  g.font = '800 22px Pretendard, sans-serif';
+  g.fillText(carNo, 256, 338);
+
+  // 하단 블루 U-턱 (IMG_0833처럼 검은 가로 바 없이 매끈한 슬레이트 스틸블루!)
+  g.fillStyle = '#6a93ad';
   g.fillRect(0, 444, 512, 68);
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  g.fillRect(0, 444, 512, 4);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

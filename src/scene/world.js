@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=85';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=86';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=85';
+} from './textures.js?v=86';
 
 
 
@@ -1324,7 +1324,7 @@ export function createWorld(canvas, profile) {
 
   // 6. 맞은편 GTX-A A019 EMU-180 4량 독립 관절 편성 (오른쪽 선로 -4.3m!)
   const trainMats = {
-    front: new THREE.MeshStandardMaterial({ map: createGtxFrontTexture('A019'), metalness: 0.22, roughness: 0.32, emissive: 0x162432, emissiveIntensity: 0.45 }),
+    front: new THREE.MeshStandardMaterial({ map: createGtxFrontTexture('A701'), metalness: 0.16, roughness: 0.34, emissive: 0x161c22, emissiveIntensity: 0.36 }),
     side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(false), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     sideCabR: new THREE.MeshStandardMaterial({ map: createGtxSideTexture('cabR'), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     sideCabL: new THREE.MeshStandardMaterial({ map: createGtxSideTexture('cabL'), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
