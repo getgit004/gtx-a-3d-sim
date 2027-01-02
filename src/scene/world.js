@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=59';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=60';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=59';
+} from './textures.js?v=60';
 
 
 
@@ -1140,10 +1140,10 @@ export function createWorld(canvas, profile) {
         const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.16, 1.48), doorLeafMat);
         dm.add(leaf);
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 1.40), doorTrimMat);
-        bar.position.set(sideSgn * 0.01, 0.96, 0); dm.add(bar);
+        bar.position.set(sideSgn * 0.01, 0.99, 0); dm.add(bar);
         const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.86, 0.72), extDoorMat);
-        win.position.set(sideSgn * 0.01, 0.18, 0); dm.add(win);
-        dm.position.set(sideSgn * 1.56, 2.08, dz);
+        win.position.set(sideSgn * 0.01, 0.45, 0); dm.add(win);
+        dm.position.set(sideSgn * 1.56, 2.22, dz);
         car.add(dm);
       }
     }
@@ -1172,17 +1172,17 @@ export function createWorld(canvas, profile) {
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
         const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.16), openIntMat);
-        rec.position.set(sideSgn * 1.535, 2.08, dz);
+        rec.position.set(sideSgn * 1.535, 2.22, dz);
         rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         pCar.add(rec);
         const dm = new THREE.Group();
         const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.16, 1.48), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
         dm.add(leaf);
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 1.40), doorTrimMat);
-        bar.position.set(sideSgn * 0.01, 0.96, 0); dm.add(bar);
+        bar.position.set(sideSgn * 0.01, 0.99, 0); dm.add(bar);
         const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.86, 0.72), extDoorMat);
-        win.position.set(sideSgn * 0.01, 0.18, 0); dm.add(win);
-        dm.position.set(sideSgn * 1.56, 2.08, dz);
+        win.position.set(sideSgn * 0.01, 0.45, 0); dm.add(win);
+        dm.position.set(sideSgn * 1.56, 2.22, dz);
         dm.userData.baseZ = dz;
         pCar.add(dm);
         // V27: playerCar는 Y축 180도 회전(rotation.y = Math.PI)이므로 로컬 -X가 화면 왼쪽(상대식), +X가 오른쪽(수서 섬식)!
