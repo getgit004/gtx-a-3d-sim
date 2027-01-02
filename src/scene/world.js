@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=30';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=31';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=30';
+} from './textures.js?v=31';
 
 
 
@@ -761,7 +761,7 @@ export function createWorld(canvas, profile) {
       const doors = [];
       const islFloor = new THREE.Mesh(
         new THREE.BoxGeometry(8.2, 0.36, len),
-        new THREE.MeshStandardMaterial({ map: graniteTex, roughness: 0.42, emissive: 0x3b424c, emissiveIntensity: 0.38 })
+        platMat
       );
       islFloor.position.set(MID, 1.04, zCenter);
       stGroup.add(islFloor);
