@@ -30,6 +30,8 @@ export class TrainPhysics {
 
   setNotch(val) {
     const clamped = Math.max(-5, Math.min(4, val));
+    if (this.sigEb && this.speed > 0.1) return { blocked: true, sigEbLocked: true };
+    if (this.sigEb && this.speed <= 0.1 && clamped !== -5) this.sigEb = false;
     if (this.doorsOpen && clamped > 0) return { blocked: true };
     const prev = this.notch;
     this.notch = clamped;
@@ -77,14 +79,16 @@ export class TrainPhysics {
     const limit = Math.min(sigMax, sample.limit);
     const ebThreshold = isTvm ? (limit + 15) : 185;
     const over = this.speed > limit + 2;
-    this.sigEb = false;
     if (over) {
       this.overspeedSec += dt;
       if (this.atcOn && this.speed > ebThreshold) {
         this.notch = -5;
         this.sigEb = true;
-        net = Math.min(net, -s.ebDecel);
       }
+    }
+    if (this.sigEb) {
+      this.notch = -5;
+      net = Math.min(net, -s.ebDecel);
     }
 
     this.accel = net;

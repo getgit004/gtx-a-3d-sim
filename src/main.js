@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=36';
-import { TrainPhysics } from './physics/trainPhysics.js?v=36';
-import { RailSound } from './audio/sound.js?v=36';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=36';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=37';
+import { TrainPhysics } from './physics/trainPhysics.js?v=37';
+import { RailSound } from './audio/sound.js?v=37';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=37';
 
 const $ = (id) => document.getElementById(id);
 
@@ -144,12 +144,18 @@ function renderNotches() {
   ne.className = 'n-now ' + (physics.notch > 0 ? 'p' : physics.notch === -5 ? 'eb' : physics.notch < 0 ? 'b' : '');
 }
 
+let _lastNotchUi = 999;
 function changeNotch(val) {
   sound.init();
   const r = physics.setNotch(val);
   if (r.blocked) {
-    toast('스크린도어·출입문을 먼저 닫아주세요!', 'warn');
+    if (r.sigEbLocked) {
+      toast('과속 비상제동 작동 중! 완전 정차 후 수동 해제 가능', 'err');
+    } else {
+      toast('스크린도어·출입문을 먼저 닫아주세요!', 'warn');
+    }
     sound.playWarning();
+    renderNotches();
     return;
   }
   if (r.changed) {
@@ -512,8 +518,21 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { if (e.key === 'h' || e.key === 'H') sound.setHorn(false); });
 
-window.addEventListener('resize', () => world.resize());
-world.resize();
+const _safeResize = () => {
+  world.resize();
+  requestAnimationFrame(() => world.resize());
+};
+window.addEventListener('resize', _safeResize);
+window.addEventListener('orientationchange', () => {
+  setTimeout(_safeResize, 120);
+  setTimeout(_safeResize, 300);
+  setTimeout(_safeResize, 550);
+});
+if (window.ResizeObserver) {
+  const _vpEl = document.querySelector('.viewport');
+  if (_vpEl) new ResizeObserver(_safeResize).observe(_vpEl);
+}
+_safeResize();
 renderNotches();
 requestAnimationFrame(loop);
 
