@@ -325,13 +325,13 @@ export function createGtxSideTexture(isCabCar = false) {
   }
 
   // 아이코닉 다이아몬드 하프톤 그라데이션 (IMG_0758처럼 블루 경계 바로 바깥쪽에서 화이트로 페이드!)
-  const htStartL = isCabCar ? 228 : 102;
-  const htStartR = isCabCar ? 796 : 922;
-  const htCols = isCabCar ? 14 : 10;
+  const htStartL = isCabCar ? 290 : 102;
+  const htStartR = isCabCar ? 734 : 922;
+  const htCols = isCabCar ? 15 : 10;
   for (let col = 0; col < htCols; col++) {
-    const sz = Math.max(1.8, 8.0 - col * 0.46);
-    const alpha = Math.max(0.12, 0.92 - col * (isCabCar ? 0.062 : 0.08));
-    g.fillStyle = `rgba(90, 150, 203, ${alpha.toFixed(2)})`;
+    const sz = Math.max(2.2, 9.2 - col * 0.48);
+    const alpha = Math.max(0.18, 0.96 - col * (isCabCar ? 0.055 : 0.08));
+    g.fillStyle = `rgba(74, 134, 192, ${alpha.toFixed(2)})`;
     for (let row = 0; row < 16; row++) {
       const oy = row * 16 + (col % 2) * 8;
       // 좌측
@@ -358,7 +358,7 @@ export function createGtxSideTexture(isCabCar = false) {
     g.fillStyle = 'rgba(255,255,255,0.94)';
     g.font = '900 26px Pretendard, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.translate(960, 128); g.rotate(Math.PI * 0.5);
+    g.translate(968, 128); g.rotate(-Math.PI * 0.5);
     g.fillText('GTX-A', 0, 0);
     g.restore();
   }
