@@ -383,45 +383,56 @@ export class RailSound {
 
   resetPos(z = 0) { this.lastJoint = z; }
 
-  // V50: 실제 GTX-A 스타일 한/영 TTS 정차 안내방송 (수서역 오른쪽 / 나머지 왼쪽 + 환승 노선!)
+  // V51: iOS Safari 완벽 호환 동기식 한/영 TTS 정차 안내방송 (setTimeout 제거!)
   playAnnouncement(st) {
     this.init();
     if (!st || this.muted) return;
     this.playChime();
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try { window.speechSynthesis.cancel(); } catch {}
     const isRight = st.id === 'suseo';
     const sideKo = isRight ? '오른쪽' : '왼쪽';
     const sideEn = isRight ? 'right' : 'left';
     const isTerm = st.id === 'dongtan';
     const trKo = (st.transfers && st.transfers.length)
-      ? ' ' + st.transfers.map((t) => t.l + '호선').join(', ').replace('경의호선', '경의중앙선').replace('서해호선', '서해선').replace('수인호선', '수인분당선').replace('경강호선', '경강선').replace('공항호선', '공항철도').replace('KTX호선', 'KTX').replace('SRT호선', 'SRT') + ' 열차로 갈아타실 수 있습니다.'
+      ? ' ' + st.transfers.map((t) => t.l + '호선').join(', ')
+          .replace('경의호선', '경의중앙선')
+          .replace('서해호선', '서해선')
+          .replace('수인호선', '수인분당선')
+          .replace('경강호선', '경강선')
+          .replace('공항호선', '공항철도')
+          .replace('KTX호선', 'KTX')
+          .replace('SRT호선', 'SRT') + ' 열차로 갈아타실 수 있습니다.'
       : '';
     const koText = isTerm
       ? `이번 역은 우리 열차의 종착역인 ${st.name}, ${st.name}역입니다. 내리실 문은 ${sideKo}입니다. 안녕히 가십시오.`
       : `이번 역은 ${st.name}, ${st.name}역입니다. 내리실 문은 ${sideKo}입니다.${trKo}`;
     const enText = isTerm
-      ? `This is ${st.en}, the final stop. The doors are on your ${sideEn}. Thank you for riding GTX-A.`
-      : `This stop is ${st.en}. The doors are on your ${sideEn}.`;
+      ? `This station is ${st.en}, ${st.en} station, the final stop. The doors are on your ${sideEn}.`
+      : `This station is ${st.en}, ${st.en} station. The doors are on your ${sideEn}.`;
 
-    setTimeout(() => {
-      if (this.muted || !('speechSynthesis' in window)) return;
-      try {
-        const uKo = new SpeechSynthesisUtterance(koText);
-        uKo.lang = 'ko-KR';
-        uKo.rate = 0.98;
-        uKo.pitch = 1.02;
-        uKo.onend = () => {
-          if (this.muted) return;
-          try {
-            const uEn = new SpeechSynthesisUtterance(enText);
-            uEn.lang = 'en-US';
-            uEn.rate = 0.96;
-            window.speechSynthesis.speak(uEn);
-          } catch {}
-        };
-        window.speechSynthesis.speak(uKo);
-      } catch {}
-    }, 780);
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      if (synth.resume) synth.resume();
+      const voices = synth.getVoices ? synth.getVoices() : [];
+      const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
+      const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+
+      // iOS Safari에서는 사용자 클릭 동기 컨텍스트에서 바로 speak()를 큐잉해야 재생됨!
+      const uKo = new SpeechSynthesisUtterance(koText);
+      uKo.lang = 'ko-KR';
+      if (koVoice) uKo.voice = koVoice;
+      uKo.rate = 0.96;
+      uKo.pitch = 1.0;
+
+      const uEn = new SpeechSynthesisUtterance(enText);
+      uEn.lang = 'en-US';
+      if (enVoice) uEn.voice = enVoice;
+      uEn.rate = 0.94;
+      uEn.pitch = 1.0;
+
+      synth.speak(uKo);
+      synth.speak(uEn);
+    } catch {}
   }
 }
