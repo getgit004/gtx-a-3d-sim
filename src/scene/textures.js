@@ -312,10 +312,15 @@ export function createGtxSideTexture(isCabCar = false) {
   g.fillStyle = '#eff4f8';
   g.fillRect(0, 0, 1024, 256);
 
-  // 양끝 GTX-A 블루 포인트 (페리윙클-스카이블루)
-  g.fillStyle = '#5c8ec8';
-  g.fillRect(0, 0, 96, 256);
-  g.fillRect(928, 0, 96, 256);
+  // 양끝 GTX-A 블루 포인트 (선두차는 IMG_0883처럼 앞쪽 끝단까지 짙은 하늘색 솔리드!)
+  g.fillStyle = '#4c8ed0';
+  if (isCabCar) {
+    g.fillRect(0, 0, 200, 256);
+    g.fillRect(824, 0, 200, 256);
+  } else {
+    g.fillRect(0, 0, 96, 256);
+    g.fillRect(928, 0, 96, 256);
+  }
 
   // 아이코닉 다이아몬드 하프톤 그라데이션 (IMG_0820/0821!)
   for (let col = 0; col < 10; col++) {
@@ -339,14 +344,23 @@ export function createGtxSideTexture(isCabCar = false) {
   g.fillStyle = 'rgba(255,255,255,0.92)';
   g.font = '900 22px Pretendard, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.translate(48, 128); g.rotate(-Math.PI * 0.5);
+  g.translate(isCabCar ? 64 : 48, 128); g.rotate(-Math.PI * 0.5);
   g.fillText('GTX-A', 0, 0);
   g.restore();
+  if (isCabCar) {
+    g.save();
+    g.fillStyle = 'rgba(255,255,255,0.94)';
+    g.font = '900 26px Pretendard, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.translate(960, 128); g.rotate(Math.PI * 0.5);
+    g.fillText('GTX-A', 0, 0);
+    g.restore();
+  }
 
   // V25: 실차(IMG_0820)처럼 출입문 사이 2개씩 짝지어진 라운드 코너 다크 창문!
   const winPairs = [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
   for (let wi = 0; wi < winPairs.length; wi++) {
-    if (isCabCar && wi === winPairs.length - 1) continue;
+    if (isCabCar && (wi === 0 || wi === winPairs.length - 1)) continue;
     const [wx, ww] = winPairs[wi];
     g.fillStyle = '#18202c';
     g.beginPath(); g.roundRect(wx, 94, ww, 62, 7); g.fill();
