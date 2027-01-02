@@ -344,16 +344,16 @@ export function createGtxSideTexture() {
   g.restore();
 
   // V25: 실차(IMG_0820)처럼 출입문 사이 2개씩 짝지어진 라운드 코너 다크 창문!
-  const winPairs = [[140, 56], [320, 58], [394, 56], [574, 56], [646, 58], [828, 56]];
+  const winPairs = [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
   for (const [wx, ww] of winPairs) {
     g.fillStyle = '#18202c';
-    g.beginPath(); g.roundRect(wx, 90, ww, 68, 7); g.fill();
+    g.beginPath(); g.roundRect(wx, 94, ww, 62, 7); g.fill();
     const wg = g.createLinearGradient(0, 94, 0, 154);
     wg.addColorStop(0, 'rgba(220,242,255,0.84)');
     wg.addColorStop(0.42, 'rgba(128,180,224,0.54)');
     wg.addColorStop(1, 'rgba(34,78,118,0.82)');
     g.fillStyle = wg;
-    g.beginPath(); g.roundRect(wx + 4, 94, ww - 8, 60, 5); g.fill();
+    g.beginPath(); g.roundRect(wx + 4, 98, ww - 8, 54, 5); g.fill();
   }
 
   // 하단 미세 셔틀라인
