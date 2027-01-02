@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=81';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=82';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=81';
+} from './textures.js?v=82';
 
 
 
@@ -446,7 +446,7 @@ function buildSingleCar(isFront, mats) {
     }
 
     // V80: 선두차 지붕 앞단(z=-9.65..-6.2) 블루 연장 -> 검은 분리선에서 흰 지붕 줄 끊김 완전 제거!
-    const roofCabGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 3.45, bevelEnabled: false, curveSegments: 12 });
+    const roofCabGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 5.55, bevelEnabled: false, curveSegments: 12 });
     roofCabGeo.translate(0, 0, -9.66);
     const roofCabMesh = new THREE.Mesh(roofCabGeo, mats.blueEnd);
     roofCabMesh.position.y = 0.012;
@@ -1277,9 +1277,9 @@ export function createWorld(canvas, profile) {
   // 6. 맞은편 GTX-A A019 EMU-180 4량 독립 관절 편성 (오른쪽 선로 -4.3m!)
   const trainMats = {
     front: new THREE.MeshStandardMaterial({ map: createGtxFrontTexture('A019'), metalness: 0.22, roughness: 0.32, emissive: 0x162432, emissiveIntensity: 0.45 }),
-    side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(false), metalness: 0.18, roughness: 0.34, emissive: 0x222933, emissiveIntensity: 0.42 }),
-    sideCab: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(true), metalness: 0.18, roughness: 0.33, emissive: 0x162b3d, emissiveIntensity: 0.42 }),
-    blueEnd: new THREE.MeshStandardMaterial({ color: 0x5a96cb, metalness: 0.18, roughness: 0.33, emissive: 0x162b3d, emissiveIntensity: 0.42 }),
+    side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(false), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
+    sideCab: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(true), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
+    blueEnd: new THREE.MeshStandardMaterial({ color: 0x6a93ad, metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     roof: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.15, roughness: 0.45, emissive: 0x262c34, emissiveIntensity: 0.35 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.45, roughness: 0.65 })
   };
