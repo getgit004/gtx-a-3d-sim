@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=60';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=61';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
   createSlabTrackTexture,
   createGtxFrontTexture,
   createGtxSideTexture,
+  createGtxDoorLeafTexture,
   createStationNamePlaque,
   createSuseoOverheadSignTexture,
   createTransferSignTexture,
@@ -17,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=60';
+} from './textures.js?v=61';
 
 
 
@@ -1124,9 +1125,8 @@ export function createWorld(canvas, profile) {
   };
 
   // V57: 교행열차 & 내 열차 공용 3D GTX-A 출입문 재질/좌표
-  const extDoorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 });
-  const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xB83B8E, roughness: 0.35 });
-  const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 });
+  const doorTex = createGtxDoorLeafTexture();
+  const doorLeafMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.28, metalness: 0.16, emissive: 0x1c242e, emissiveIntensity: 0.32 });
   const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
   const doorCentersZ = [-4.825, 0.0, 4.825];
 
@@ -1136,14 +1136,8 @@ export function createWorld(canvas, profile) {
     // V57: 교행열차 8량 양옆에도 실제 3D GTX-A 출입문 3짝씩 장착!
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
-        const dm = new THREE.Group();
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.16, 1.48), doorLeafMat);
-        dm.add(leaf);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 1.40), doorTrimMat);
-        bar.position.set(sideSgn * 0.01, 0.99, 0); dm.add(bar);
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.86, 0.72), extDoorMat);
-        win.position.set(sideSgn * 0.01, 0.45, 0); dm.add(win);
-        dm.position.set(sideSgn * 1.56, 2.22, dz);
+        const dm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 2.24, 1.48), doorLeafMat);
+        dm.position.set(sideSgn * 1.55, 2.12, dz);
         car.add(dm);
       }
     }
@@ -1171,18 +1165,12 @@ export function createWorld(canvas, profile) {
     const pCar = buildSingleCar(i === 0, trainMats);
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
-        const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.16), openIntMat);
-        rec.position.set(sideSgn * 1.535, 2.22, dz);
+        const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.24), openIntMat);
+        rec.position.set(sideSgn * 1.532, 2.12, dz);
         rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         pCar.add(rec);
-        const dm = new THREE.Group();
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.16, 1.48), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
-        dm.add(leaf);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 1.40), doorTrimMat);
-        bar.position.set(sideSgn * 0.01, 0.99, 0); dm.add(bar);
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.86, 0.72), extDoorMat);
-        win.position.set(sideSgn * 0.01, 0.45, 0); dm.add(win);
-        dm.position.set(sideSgn * 1.56, 2.22, dz);
+        const dm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 2.24, 1.48), doorLeafMat);
+        dm.position.set(sideSgn * 1.55, 2.12, dz);
         dm.userData.baseZ = dz;
         pCar.add(dm);
         // V27: playerCar는 Y축 180도 회전(rotation.y = Math.PI)이므로 로컬 -X가 화면 왼쪽(상대식), +X가 오른쪽(수서 섬식)!

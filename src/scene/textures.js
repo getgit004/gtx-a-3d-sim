@@ -821,3 +821,68 @@ export function createOpenDoorInteriorTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+// V61: 실차 렌더링(IMG_0871) 1:1 재현 양개형 GTX-A 출입문 텍스처 (256×512)
+export function createGtxDoorLeafTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+
+  // 다크 차콜 외곽 문틀 프레임 (실차 특유의 슬림한 음영 테두리)
+  g.fillStyle = '#252c36';
+  g.fillRect(0, 0, 256, 512);
+
+  // 문짝 본체 (부드러운 화이트-실버 메탈)
+  const bg = g.createLinearGradient(0, 0, 256, 0);
+  bg.addColorStop(0, '#dde4ec');
+  bg.addColorStop(0.5, '#f2f6fa');
+  bg.addColorStop(1, '#d8e0e8');
+  g.fillStyle = bg;
+  g.beginPath(); g.roundRect(10, 8, 236, 486, 6); g.fill();
+
+  // 상단 아이코닉 마젠타 헤더 띠 (IMG_0871!)
+  const mg = g.createLinearGradient(0, 10, 0, 42);
+  mg.addColorStop(0, '#dc359a');
+  mg.addColorStop(1, '#a92273');
+  g.fillStyle = mg;
+  g.fillRect(14, 10, 228, 30);
+
+  // 양개형(2짝) 도어 중앙 고무 실링선
+  g.fillStyle = '#2c3540';
+  g.fillRect(124, 40, 8, 454);
+  g.fillStyle = 'rgba(255,255,255,0.4)';
+  g.fillRect(121, 40, 2, 454);
+
+  // 좌·우 도어 하단 미세 음영 & 하단 은색 슬라이딩 레일 트랙
+  g.fillStyle = '#9aa5b4';
+  g.fillRect(4, 492, 248, 12);
+  g.fillStyle = '#475569';
+  g.fillRect(0, 504, 256, 8);
+
+  // 옆 객실 창문과 수평 일치하는 단일/양개 라운드 코너 반사 유리창 (고무 패킹 + 객실 조명!)
+  g.fillStyle = '#1f2937';
+  g.beginPath(); g.roundRect(48, 92, 160, 162, 26); g.fill();
+  const wg = g.createLinearGradient(48, 98, 208, 248);
+  wg.addColorStop(0, 'rgba(220,242,255,0.78)');
+  wg.addColorStop(0.35, 'rgba(92,148,195,0.62)');
+  wg.addColorStop(0.75, 'rgba(30,52,72,0.88)');
+  wg.addColorStop(1, 'rgba(18,32,46,0.94)');
+  g.fillStyle = wg;
+  g.beginPath(); g.roundRect(58, 102, 140, 142, 20); g.fill();
+  // 유리창 중앙 고무 분리바
+  g.fillStyle = '#1e293b';
+  g.fillRect(125, 92, 6, 162);
+  // 대각선 유리 하이라이트 반사
+  g.strokeStyle = 'rgba(255,255,255,0.34)';
+  g.lineWidth = 8;
+  g.beginPath(); g.moveTo(74, 134); g.lineTo(122, 106); g.stroke();
+  g.beginPath(); g.moveTo(138, 148); g.lineTo(192, 114); g.stroke();
+
+  // 하단 좌측 작은 빨간 비상 개폐 표시 (IMG_0871 디테일!)
+  g.fillStyle = '#e11d48';
+  g.beginPath(); g.roundRect(24, 434, 14, 22, 3); g.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
