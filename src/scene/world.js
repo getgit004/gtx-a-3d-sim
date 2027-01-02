@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=74';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=75';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=74';
+} from './textures.js?v=75';
 
 
 
@@ -385,22 +385,20 @@ function buildSingleCar(isFront, mats) {
     const qVal = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
     const qDer = (a, b, c, t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
     for (let j = 0; j <= fmSegs; j++) {
-      const t = j / fmSegs; // 0 = 상단(7761 GTX A), 1 = 하단(A701/도트 전조등)
-      const uu = qVal(1.38, 1.98, 2.40, t);
-      const yy = qVal(3.58, 3.05, 1.86, t);
-      const du = qDer(1.38, 1.98, 2.40, t);
-      const dy = qDer(3.58, 3.05, 1.86, t);
+      const t = j / fmSegs; // 0 = 지붕 이마(y=3.86), 1 = 블루 턱 U-밴드 바로 위(y=1.42)
+      const uu = qVal(1.06, 1.94, 2.46, t);
+      const yy = qVal(3.86, 3.12, 1.42, t);
+      const du = qDer(1.06, 1.94, 2.46, t);
+      const dy = qDer(3.86, 3.12, 1.42, t);
       const ln = Math.hypot(du, dy) || 1;
-      const ny = du / ln;       // 위쪽 법선 (+)
-      const nz = dy / ln;       // 앞쪽 법선 (-Z)
-      // 베벨 표면(0.04m)보다 0.03m 바깥에 찰싹 밀착 -> 파묻힘 0%, 붕 뜸 0%!
+      const ny = du / ln;
+      const nz = dy / ln;
       const pz = -9.65 - uu + nz * 0.085;
       const py = yy + ny * 0.085;
-      // 상단/하단 폭을 차체 2면 경사에 맞춰 부드럽게 테이퍼
-      const hw = Math.min(1.16, barrelHalfW(Math.min(3.78, Math.max(1.0, py))) * 0.78);
-      // v=1이 텍스처 상단(7761 GTX A), v=0이 하단(A701/LED)
+      // IMG_0742 / IMG_0833 그대로: 양옆 얇은 하늘색 볼따구만 남기고 90% 꽉 차게! 하단은 살짝 좁아지는 V-테이퍼!
+      const taper = 1.0 - Math.max(0, t - 0.55) * 0.24;
+      const hw = Math.min(1.32, barrelHalfW(Math.min(3.78, Math.max(1.0, py))) * 0.90) * taper;
       const v = 1.0 - t;
-      // 정면(-Z)을 바라볼 때 왼쪽이 +X(u=0), 오른쪽이 -X(u=1) -> 정방향 읽기!
       fmPos.push(hw, py, pz, -hw, py, pz);
       fmUv.push(0, v, 1, v);
     }
@@ -458,22 +456,21 @@ function buildSingleCar(isFront, mats) {
 
     // 하단 다크 범퍼 + 블루 C-트림 좌우 고무 범퍼 팟 (IMG_0833!)
     const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.72, metalness: 0.25 });
-    const lowerChin = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.44, 0.88), mats.blueEnd);
-    lowerChin.position.set(0, 0.94, -10.68);
+    const lowerChin = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.38, 0.72), mats.blueEnd);
+    lowerChin.position.set(0, 0.92, -11.86);
     car.add(lowerChin);
-    for (const bx of [-1.06, 1.06]) {
-      const podOuter = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.46), mats.blueEnd);
-      podOuter.position.set(bx, 0.76, -11.02);
+    for (const bx of [-0.98, 0.98]) {
+      const podOuter = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.44, 0.42), mats.blueEnd);
+      podOuter.position.set(bx, 0.78, -12.14);
       car.add(podOuter);
-      const podRubber = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.30, 0.14), darkRubberMat);
-      podRubber.position.set(bx, 0.76, -11.24);
+      const podRubber = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.32, 0.14), darkRubberMat);
+      podRubber.position.set(bx, 0.78, -12.34);
       car.add(podRubber);
     }
 
-    // 중앙 밀착식 자동연결기
-
-    const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.72), mats.dark);
-    coupler.position.set(0, 0.76, -11.35);
+    // 중앙 밀착식 자동연결기 (IMG_0833 정면 노출!)
+    const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.68), mats.dark);
+    coupler.position.set(0, 0.78, -12.38);
     car.add(coupler);
 
     // 실제 전조등 포인트 라이트 (터널 앞을 밝힘!)
