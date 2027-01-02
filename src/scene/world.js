@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=84';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=85';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=84';
+} from './textures.js?v=85';
 
 
 
@@ -1090,6 +1090,32 @@ export function createWorld(canvas, profile) {
         const bs = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 0.94), bufStripe);
         bs.position.set(bx, 0.95, zCenter - len * 0.5 - 0.6);
         stGroup.add(bs);
+
+        // V85: 운정중앙 출발점(z=0) 뒤쪽 차막이(z=-150.6)까지 콘크리트 도상 + 침목 + 레일 2가닥 완벽 연장!
+        const rLen = 152;
+        const rSlab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, rLen), new THREE.MeshStandardMaterial({ color: 0x454a50, roughness: 0.92 }));
+        rSlab.position.set(bx, -0.06, -rLen * 0.5);
+        stGroup.add(rSlab);
+        for (const side of [-0.72, 0.72]) {
+          const rw = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, rLen), new THREE.MeshStandardMaterial({ color: 0x3b3530, metalness: 0.6, roughness: 0.55 }));
+          rw.position.set(bx + side, 0.13, -rLen * 0.5);
+          stGroup.add(rw);
+          const rh = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, rLen), new THREE.MeshStandardMaterial({ color: 0xb0bac4, metalness: 0.88, roughness: 0.22 }));
+          rh.position.set(bx + side, 0.21, -rLen * 0.5);
+          stGroup.add(rh);
+        }
+        const tieGeoR = new THREE.BoxGeometry(2.2, 0.08, 0.22);
+        const tieMatR = new THREE.MeshStandardMaterial({ color: 0x62676d, roughness: 0.9 });
+        const tCount = 190;
+        const tieInstR = new THREE.InstancedMesh(tieGeoR, tieMatR, tCount);
+        const dmyR = new THREE.Object3D();
+        for (let ti = 0; ti < tCount; ti++) {
+          dmyR.position.set(bx, 0.048, -ti * 0.8);
+          dmyR.updateMatrix();
+          tieInstR.setMatrixAt(ti, dmyR.matrix);
+        }
+        tieInstR.instanceMatrix.needsUpdate = true;
+        stGroup.add(tieInstR);
       }
     }
 
@@ -1149,7 +1175,10 @@ export function createWorld(canvas, profile) {
       const cR = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.6, 0.68), colMat);
       cR.position.set(OPP - 5.4, 3.45, cz);
       stGroup.add(cR);
-      // V84: 선로 사이 cMid 기둥 제거 (열차 지붕 간섭·답답함 해소!)
+      // V85: 두 선로 정중앙 슬림 콘크리트 기둥 복구 (실차 역 구조 고증!)
+      const cMid = new THREE.Mesh(new THREE.BoxGeometry(0.44, 5.8, 0.56), new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.76, emissive: 0x1c2024, emissiveIntensity: 0.25 }));
+      cMid.position.set(MID, 2.95, cz);
+      stGroup.add(cMid);
     }
     // V15: 승강장 끝 금속 안전난간 & 출발 녹색 진행신호등 (IMG_0769!)
     const railMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.25 });
