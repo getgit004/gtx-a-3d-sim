@@ -137,32 +137,33 @@ export class RailSound {
     const effort = notch > 0 ? Math.min(1, notch / 4) : Math.min(1, Math.abs(notch) / 4.2);
 
     const isBraking = notch < 0;
-    // 1) SiC 비동기 캐리어 (도시바 특유의 맑고 높은 휘이잉~ — 감속 때도 선명하게 유지!)
+    // V44: 단일 클린 SiC 캐리어 (두 음 간섭/떨림 제거!) + 390kW 흡음 처리된 모터 허밍
+    // - 가속/감속 모두 sicSide(간섭 원인) OFF -> 깔끔하고 유리 같은 단일 고주파 SiC 톤
+    // - 감속 시 1,300Hz대 캐리어가 일정하고 차분하게 감쇠 -> ABB GTO 느낌 제로!
     const carFreq = isBraking
-      ? (v < 34 ? 1240 + v * 6.5 : 1460 + (v - 34) * 1.4)
-      : (v < 28 ? 1180 + v * 8.6 : 1420 + (v - 28) * 1.6);
+      ? 1280 + Math.min(140, v * 2.2)
+      : (v < 30 ? 1160 + v * 7.8 : 1394 + Math.min(160, (v - 30) * 1.4));
     const sicEnv = isBraking
-      ? (v < 45 ? 1.0 : Math.max(0.18, 1.0 - (v - 45) / 65))
-      : (v < 26 ? 1.0 : Math.max(0.0, 1.0 - (v - 26) / 36));
-    const sicVol = active ? (isBraking ? (0.022 + effort * 0.048) : (0.018 + effort * 0.044)) * sicEnv : 0;
-    this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.07);
-    this.sicSide.frequency.setTargetAtTime(carFreq + (isBraking ? 140 + v * 2.1 : 190 + v * 3.8), now, 0.07);
-    this.sicFilter.frequency.setTargetAtTime(carFreq + 110, now, 0.09);
-    this.sicG.gain.setTargetAtTime(sicVol, now, 0.09);
-    this.sicSideG.gain.setTargetAtTime(sicVol * (isBraking ? 0.22 : 0.36), now, 0.09);
+      ? (v < 55 ? 0.88 : Math.max(0.14, 0.88 - (v - 55) / 85))
+      : (v < 32 ? 0.92 : Math.max(0.08, 0.92 - (v - 32) / 52));
+    const sicVol = active ? (0.014 + effort * 0.030) * sicEnv : 0;
+    this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.09);
+    this.sicFilter.frequency.setTargetAtTime(carFreq, now, 0.10);
+    this.sicG.gain.setTargetAtTime(sicVol, now, 0.10);
+    this.sicSideG.gain.setTargetAtTime(0, now, 0.06); // 두 음 간섭/떨림 완전 제거!
 
-    // 2) 동기 모터 허밍 (감속 시 ABB GTO 같은 저중음 드론 완전 억제! 24km/h 이하에선 깔끔하게 페이드아웃)
-    const motFreq = isBraking
-      ? (v < 24 ? 420 + v * 6.5 : 576 + (v - 24) * 4.4)
-      : (v < 18 ? 195 + v * 10.5 : 384 + (v - 18) * 5.0);
-    const motFadeIn = isBraking ? Math.max(0.0, Math.min(1.0, (v - 10) / 18)) : Math.min(1.0, v / 14);
-    const motFadeHigh = Math.max(0.22, 1.0 - v / 225);
-    const motVol = active ? (isBraking ? (0.008 + effort * 0.024) : (0.016 + effort * 0.048)) * motFadeIn * motFadeHigh : 0;
-    this.motOsc.frequency.setTargetAtTime(motFreq, now, 0.08);
-    this.motHarm.frequency.setTargetAtTime(motFreq * 2.0, now, 0.08);
-    this.motFilter.frequency.setTargetAtTime(isBraking ? 1850 : Math.min(2200, 740 + v * 8.5), now, 0.10);
-    this.motG.gain.setTargetAtTime(motVol, now, 0.09);
-    this.motHarmG.gain.setTargetAtTime(motVol * (isBraking ? 0.04 : 0.12), now, 0.09);
+    // 2) 흡음 시스템 거친 현대로템 390kW 모터 허밍 (부드러운 로우패스 + 배음 최소화)
+    const motFreq = 260 + v * 3.8;
+    const motFadeIn = Math.min(1.0, v / 18);
+    const motFadeHigh = Math.max(0.20, 1.0 - v / 230);
+    const motVol = active
+      ? (isBraking ? (0.004 + effort * 0.014) : (0.012 + effort * 0.030)) * motFadeIn * motFadeHigh
+      : 0;
+    this.motOsc.frequency.setTargetAtTime(motFreq, now, 0.09);
+    this.motHarm.frequency.setTargetAtTime(motFreq * 2.0, now, 0.09);
+    this.motFilter.frequency.setTargetAtTime(isBraking ? 950 : 1150, now, 0.12);
+    this.motG.gain.setTargetAtTime(motVol, now, 0.10);
+    this.motHarmG.gain.setTargetAtTime(motVol * 0.05, now, 0.10);
 
     // 레일 이음새 덜컹거림
     if (Math.abs(z - this.lastJoint) >= 25) {
