@@ -384,24 +384,29 @@ export class RailSound {
 
   resetPos(z = 0) { this.lastJoint = z; }
 
-  // V54: iOS Safari/인앱 완벽 호환 실제 사람 목소리 MP3 안내방송 엔진 (기계음 TTS 완전 교체!)
+  // V55: 완전 무음 잠금 해제 (출발 시 소리 새는 버그 완전 해결!)
   unlockTTS() {
     if (typeof Audio === 'undefined') return;
     if (!this._annAudio) {
       this._annAudio = new Audio();
-      this._annAudio.preload = 'auto';
-      this._annAudio.volume = 0.42;
+      this._annAudio.preload = 'none';
     }
     try {
-      // 출발 클릭 시 오디오 엘리먼트 1회 잠금 해제
-      this._annAudio.src = './audio/ann_kintex.mp3?v=54';
+      this._annAudio.muted = true;
+      this._annAudio.volume = 0;
+      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=55';
       const p = this._annAudio.play();
       if (p && p.then) {
-        p.then(() => { this._annAudio.pause(); this._annAudio.currentTime = 0; }).catch(() => {});
+        p.then(() => {
+          this._annAudio.pause();
+          this._annAudio.currentTime = 0;
+          this._annAudio.muted = false;
+        }).catch(() => { this._annAudio.muted = false; });
       }
-    } catch {}
+    } catch { this._annAudio.muted = false; }
   }
 
+  // V55: 한국어 성우(ko-kr-storyteller-9) -> 네이티브 영문 성우(Sulafat) 연속 재생 (볼륨 0.18!)
   playAnnouncement(st) {
     this.init();
     if (!st || this.muted) return;
@@ -412,18 +417,37 @@ export class RailSound {
       this._annAudio.preload = 'auto';
     }
     const audio = this._annAudio;
-    audio.volume = 0.42; // 객실에 은은하게 들리는 편안한 음량!
     if (this._annTimer) clearTimeout(this._annTimer);
+    if (this._annEnTimer) clearTimeout(this._annEnTimer);
+    audio.onended = null;
     try { audio.pause(); audio.currentTime = 0; } catch {}
 
-    const url = `./audio/ann_${st.id}.mp3?v=54`;
-    audio.src = url;
+    audio.muted = false;
+    audio.volume = 0.18; // 객실에 은은하게 들리는 편안한 음량!
+    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=55`;
+    const enUrl = `./audio/ann_en_${st.id}.mp3?v=55`;
+    audio.src = koUrl;
     audio.load();
+
     this._annTimer = setTimeout(() => {
       if (this.muted) return;
-      audio.volume = 0.42;
-      const p = audio.play();
-      if (p && p.catch) p.catch(() => {});
+      audio.muted = false;
+      audio.volume = 0.18;
+      audio.onended = () => {
+        audio.onended = null;
+        if (this.muted) return;
+        this._annEnTimer = setTimeout(() => {
+          if (this.muted) return;
+          audio.src = enUrl;
+          audio.load();
+          audio.muted = false;
+          audio.volume = 0.18;
+          const pe = audio.play();
+          if (pe && pe.catch) pe.catch(() => {});
+        }, 320);
+      };
+      const pk = audio.play();
+      if (pk && pk.catch) pk.catch(() => {});
     }, 680);
   }
 }
