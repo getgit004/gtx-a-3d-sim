@@ -71,12 +71,20 @@ export class TrainPhysics {
     // 구배(‰) 중력 영향
     net += -9.81 * Math.sin(sample.pitch) * 0.65;
 
-    // ATC 속도 제한 보호
-    const limit = Math.min(s.maxSpeed, sample.limit);
+    // 신호 과속 보호 (운정중앙~수서 ATP: 180제한/185 초과 EB | 수서~동탄 TVM430: 170제한/limit+15 초과 EB!)
+    const isTvm = this.z >= 14600;
+    const sigMax = isTvm ? 170 : 180;
+    const limit = Math.min(sigMax, sample.limit);
+    const ebThreshold = isTvm ? (limit + 15) : 185;
     const over = this.speed > limit + 2;
+    this.sigEb = false;
     if (over) {
       this.overspeedSec += dt;
-      if (this.atcOn && this.speed > limit + 4) {
+      if (this.atcOn && this.speed > ebThreshold) {
+        this.notch = -5;
+        this.sigEb = true;
+        net = Math.min(net, -s.ebDecel);
+      } else if (this.atcOn && this.speed > limit + 4) {
         net = Math.min(net, -0.85);
       }
     }

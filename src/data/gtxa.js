@@ -57,10 +57,26 @@ export const TRACK_SEGMENTS = [
   { end: 12350, curve: -0.00018, grade: -12, limit: 180, zone: '한강 하저 Shield TBM 구간' },
   { end: 14340, curve: 0.00018,  grade: 10,  limit: 180, zone: '강남 NATM 대심도 터널' },
   { end: 14840, curve: 0.0,      grade: 0,   limit: 120, zone: '수서역 구내 (TVM430 전환)',  straight: true },
-  { end: 17140, curve: 0.00022,  grade: 10,  limit: 180, zone: '율현 NATM 터널 (수서~성남)' },
+  { end: 17140, curve: 0.00022,  grade: 10,  limit: 170, zone: '율현 NATM 터널 (수서~성남)' },
   { end: 17640, curve: 0.0,      grade: 0,   limit: 120, zone: '성남역 구내',                straight: true },
-  { end: 19940, curve: -0.00020, grade: -8,  limit: 180, zone: '율현 NATM 터널 (성남~구성)' },
+  { end: 19940, curve: -0.00020, grade: -8,  limit: 170, zone: '율현 NATM 터널 (성남~구성)' },
   { end: 20440, curve: 0.0,      grade: 0,   limit: 120, zone: '구성역 구내',                straight: true },
-  { end: 22700, curve: 0.00018,  grade: 6,   limit: 180, zone: '율현 NATM 터널 (구성~동탄)' },
+  { end: 22700, curve: 0.00018,  grade: 6,   limit: 170, zone: '율현 NATM 터널 (구성~동탄)' },
   { end: 23350, curve: 0.0,      grade: 0,   limit: 110, zone: '동탄역(종착) 구내',          straight: true }
 ];
+
+// 수서역(X108) 중앙 섬식 승강장 진입·진출 완만한 S자 확폭 곡선 (IMG_0836!)
+// 평행 복선(4.3m) -> S자 확폭 -> 중심 간격 12.1m(폭 ~8.2m 섬식) -> S자 합류
+export function getSuseoFlare(z) {
+  const inStart = 14250, inEnd = 14450;
+  const outStart = 14640, outEnd = 14840;
+  const maxFlare = 3.9;
+  if (z <= inStart || z >= outEnd) return 0;
+  if (z >= inEnd && z <= outStart) return maxFlare;
+  if (z < inEnd) {
+    const t = (z - inStart) / (inEnd - inStart);
+    return maxFlare * 0.5 * (1 - Math.cos(Math.PI * t));
+  }
+  const t = (z - outStart) / (outEnd - outStart);
+  return maxFlare * 0.5 * (1 + Math.cos(Math.PI * t));
+}

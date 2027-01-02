@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=29';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=30';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -7,6 +7,7 @@ import {
   createGtxFrontTexture,
   createGtxSideTexture,
   createStationNamePlaque,
+  createSuseoOverheadSignTexture,
   createTransferSignTexture,
   createStopMarkerTexture,
   createHazardChevronTexture,
@@ -16,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=29';
+} from './textures.js?v=30';
 
 
 
@@ -754,6 +755,93 @@ export function createWorld(canvas, profile) {
     const l2 = new THREE.PointLight(0xfffaf0, 42, 120, 1.1);
     l2.position.set(MID, 4.6, zCenter - 35);
     stGroup.add(l2);
+
+    // V30: 수서역(X108) 전용 넓은 중앙 섬식 승강장 (폭 8.2m · IMG_0834/0836!)
+    if (st.id === 'suseo') {
+      const doors = [];
+      const islFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(8.2, 0.36, len),
+        new THREE.MeshStandardMaterial({ map: graniteTex, roughness: 0.42, emissive: 0x3b424c, emissiveIntensity: 0.38 })
+      );
+      islFloor.position.set(MID, 1.04, zCenter);
+      stGroup.add(islFloor);
+
+      // 중앙 섬식 천장 + 밝은 매입등
+      const islCeil = new THREE.Mesh(
+        new THREE.BoxGeometry(17.8, 0.28, len),
+        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.55, emissive: 0x4b5563, emissiveIntensity: 0.45 })
+      );
+      islCeil.position.set(MID, 5.26, zCenter);
+      stGroup.add(islCeil);
+
+      // 외측 노출 콘크리트 벽면 (양 선로 바깥쪽 마감)
+      const outerWallMat = new THREE.MeshStandardMaterial({ map: natmTex, roughness: 0.88, emissive: 0x1e2220, emissiveIntensity: 0.35 });
+      for (const ox of [MID + 8.6, MID - 8.6]) {
+        const ow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, len), outerWallMat);
+        ow.position.set(ox, 2.7, zCenter);
+        stGroup.add(ow);
+      }
+
+      // IMG_0834 둥근 화이트 타일 기둥 열
+      const roundColMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.42, emissive: 0x3b424c, emissiveIntensity: 0.36 });
+      for (let cz = zCenter - 78; cz <= zCenter + 78; cz += 26) {
+        const rc = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 4.15, 20), roundColMat);
+        rc.position.set(MID, 3.15, cz);
+        stGroup.add(rc);
+      }
+
+      // IMG_0834 상단 블랙 행선 안내판: ← GTX A 성남·동탄 | SRT ↑
+      const ohMat = new THREE.MeshBasicMaterial({ map: createSuseoOverheadSignTexture(), side: THREE.DoubleSide });
+      for (const oz of [zCenter - 40, zCenter + 20]) {
+        const oh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.78, 0.14), ohMat);
+        oh.position.set(MID, 4.18, oz);
+        stGroup.add(oh);
+      }
+
+      // 중앙 섬식 양측 마주보는 마젠타 PSD 벽 + 상단 헤더(X108 수서 → 성남) + anim 우측 문!
+      const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.96, roughness: 0.22, metalness: 0.35 });
+      const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.90, roughness: 0.22, metalness: 0.42 });
+      const psdHeaderMat = new THREE.MeshBasicMaterial({ map: createPsdHeaderBannerTexture(st, prevSt, nextSt) });
+      for (const sCfg of [{ x: MID + 4.02, anim: true }, { x: MID - 4.02, anim: false }]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, len), psdHeaderMat);
+        band.position.set(sCfg.x, 4.02, zCenter); stGroup.add(band);
+        const sof = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, len), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.48, emissive: 0x3b424c, emissiveIntensity: 0.52 }));
+        sof.position.set(sCfg.x, 4.82, zCenter); stGroup.add(sof);
+        for (let dz = zCenter - 88; dz <= zCenter + 88; dz += 13.5) {
+          const fx = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.68, 11.4), psdFixedMat);
+          fx.position.set(sCfg.x, 2.45, dz); stGroup.add(fx);
+          if (sCfg.anim) {
+            const dGeo = new THREE.BoxGeometry(0.12, 2.45, 1.65);
+            const dL = new THREE.Mesh(dGeo, psdSlideMat);
+            dL.position.set(sCfg.x + 0.05, 2.42, dz - 0.85);
+            dL.userData.baseZ = dz - 0.85; dL.userData.dir = -1;
+            stGroup.add(dL); doors.push(dL);
+            const dR = new THREE.Mesh(dGeo, psdSlideMat);
+            dR.position.set(sCfg.x + 0.05, 2.42, dz + 0.85);
+            dR.userData.baseZ = dz + 0.85; dR.userData.dir = 1;
+            stGroup.add(dR); doors.push(dR);
+          }
+        }
+      }
+
+      // IMG_0835 재정 구간 타원 캡슐 역명판
+      const plMat = new THREE.MeshBasicMaterial({ map: createStationNamePlaque(st, prevSt, nextSt), transparent: true, side: THREE.DoubleSide });
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), plMat);
+      pl.position.set(MID + 8.32, 2.95, zCenter + 16);
+      pl.rotation.y = -Math.PI * 0.5;
+      stGroup.add(pl);
+
+      // 수서역 8량 정차 표지
+      const mTex = createStopMarkerTexture('8');
+      const mMat = new THREE.MeshBasicMaterial({ map: mTex, side: THREE.DoubleSide });
+      const mkr = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.85), mMat);
+      mkr.position.set(MID + 3.85, 3.28, st.z + 1.5);
+      stGroup.add(mkr);
+
+      stationDoorGroups[st.id] = doors;
+      scene.add(stGroup);
+      continue;
+    }
 
     // 양측 풀스크린도어 (IMG_0747/0748 실사 텍스처 + 대기 승객!)
     const doors = [];

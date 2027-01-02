@@ -365,82 +365,160 @@ export function createGtxSideTexture() {
   return tex;
 }
 
-export function createStationNamePlaque(station, prevSt = null, nextSt = null) {
+export function createStationNamePlaque(station, prevSt, nextSt) {
   const c = document.createElement('canvas');
-  c.width = 768; c.height = 240;
+  c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
-  g.clearRect(0, 0, 768, 240);
+  g.clearRect(0, 0, 1024, 256);
 
-  // 좌측 다크 그레이 이전역 패널 (IMG_0751!)
-  g.fillStyle = '#33363b';
-  g.beginPath(); g.roundRect(0, 44, 210, 144, [10, 0, 0, 10]); g.fill();
-  if (prevSt) {
-    g.fillStyle = '#1d2024';
-    g.beginPath(); g.roundRect(68, 64, 74, 26, 6); g.fill();
+  // V30: 재정 구간(수서 X108 ~ 동탄 X111)은 IMG_0835 둥근 타원 캡슐 + 다크 차콜 양쪽 바 양식!
+  if (station.z >= 14600) {
+    // 좌·우 둥근 다크 차콜 바
+    g.fillStyle = '#2b2f34';
+    g.beginPath(); g.roundRect(14, 78, 250, 100, 50); g.fill();
+    g.beginPath(); g.roundRect(760, 78, 250, 100, 50); g.fill();
+
+    // 중앙 굵은 마젠타/플럼 테두리 화이트 타원 캡슐
+    g.fillStyle = '#8b3f74';
+    g.beginPath(); g.roundRect(228, 36, 568, 184, 92); g.fill();
     g.fillStyle = '#f8fafc';
-    g.font = '800 17px Pretendard, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(prevSt.code, 105, 77);
+    g.beginPath(); g.roundRect(244, 52, 536, 152, 76); g.fill();
+
+    // 진보라 원형 역번호 뱃지 (X108 등)
+    g.fillStyle = '#632b4f';
+    g.beginPath(); g.arc(328, 128, 52, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f8fafc';
     g.font = '800 32px Pretendard, sans-serif';
-    g.fillText(prevSt.name, 105, 118);
-    g.fillStyle = '#cbd5e1';
-    g.font = '600 16px Pretendard, sans-serif';
-    g.fillText(prevSt.en.split(' ')[0], 105, 152);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(station.code, 328, 130);
+
+    // 한글·영문 역명
+    g.fillStyle = '#111827';
+    g.font = '900 72px Pretendard, sans-serif';
+    g.fillText(station.name, 545, 114);
+    g.fillStyle = '#374151';
+    g.font = '600 28px Pretendard, sans-serif';
+    g.fillText(station.en, 545, 168);
+
+    // 좌측 (다음/이전) 안내
+    if (nextSt) {
+      g.fillStyle = '#e5e7eb';
+      g.font = '700 30px Pretendard, sans-serif';
+      g.textAlign = 'left';
+      g.fillText(`← ${nextSt.name}`, 46, 116);
+      g.font = '500 18px Pretendard, sans-serif';
+      g.fillStyle = '#9ca3af';
+      g.fillText(nextSt.en, 78, 146);
+      g.fillStyle = '#e5e7eb';
+      g.beginPath(); g.arc(196, 118, 22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1f2937';
+      g.font = '800 14px Pretendard, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(nextSt.code, 196, 120);
+    }
+    if (prevSt) {
+      g.fillStyle = '#e5e7eb';
+      g.font = '700 30px Pretendard, sans-serif';
+      g.textAlign = 'right';
+      g.fillText(`${prevSt.name} →`, 978, 116);
+      g.font = '500 18px Pretendard, sans-serif';
+      g.fillStyle = '#9ca3af';
+      g.fillText(prevSt.en, 946, 146);
+      g.fillStyle = '#e5e7eb';
+      g.beginPath(); g.arc(828, 118, 22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1f2937';
+      g.font = '800 14px Pretendard, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(prevSt.code, 828, 120);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   }
 
-  // 우측 다크 그레이 다음역 패널 (IMG_0751!)
-  g.fillStyle = '#33363b';
-  g.beginPath(); g.roundRect(558, 44, 210, 144, [0, 10, 10, 0]); g.fill();
-  if (nextSt) {
-    g.fillStyle = '#1d2024';
-    g.beginPath(); g.roundRect(616, 64, 74, 26, 6); g.fill();
-    g.fillStyle = '#f8fafc';
-    g.font = '800 17px Pretendard, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(nextSt.code, 653, 77);
-    g.font = '800 32px Pretendard, sans-serif';
-    g.fillText(nextSt.name + ' →', 660, 118);
-    g.fillStyle = '#cbd5e1';
-    g.font = '600 16px Pretendard, sans-serif';
-    g.fillText(nextSt.en.split(' ')[0], 653, 152);
-  }
+  // 민자 구간 (운정중앙 X101 ~ 삼성 X107): 기존 말풍선형 유지!
+  g.fillStyle = '#25262a';
+  g.fillRect(0, 72, 1024, 114);
 
-  // 중앙 화이트 말풍선 프레임 + 핑크-마젠타 테두리 & 꼬리 (IMG_0751!)
-  g.fillStyle = '#f8fafc';
-  g.strokeStyle = '#9A6292';
-  g.lineWidth = 10;
+  g.fillStyle = '#9A6292';
   g.beginPath();
-  g.moveTo(212, 22);
-  g.lineTo(556, 22);
-  g.quadraticCurveTo(570, 22, 570, 36);
-  g.lineTo(570, 184);
-  g.quadraticCurveTo(570, 198, 556, 198);
-  g.lineTo(548, 198);
-  g.lineTo(568, 232); // 말풍선 꼬리!
-  g.lineTo(506, 198);
-  g.lineTo(212, 198);
-  g.quadraticCurveTo(198, 198, 198, 184);
-  g.lineTo(198, 36);
-  g.quadraticCurveTo(198, 22, 212, 22);
-  g.closePath();
+  g.roundRect(280, 26, 464, 196, 98);
   g.fill();
-  g.stroke();
+  g.beginPath();
+  g.moveTo(486, 212); g.lineTo(538, 212); g.lineTo(512, 248); g.closePath();
+  g.fill();
 
-  // 역번호 블랙 배지
-  g.fillStyle = '#181a1f';
-  g.beginPath(); g.roundRect(334, 42, 100, 34, 8); g.fill();
-  g.fillStyle = '#ffffff';
-  g.font = '800 22px Pretendard, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(station.code, 384, 59);
+  g.fillStyle = '#f8fafc';
+  g.beginPath();
+  g.roundRect(292, 38, 440, 172, 86);
+  g.fill();
+  g.beginPath();
+  g.moveTo(492, 204); g.lineTo(532, 204); g.lineTo(512, 232); g.closePath();
+  g.fill();
 
-  // 현재 역명 (크고 선명하게!)
   g.fillStyle = '#111827';
-  g.font = '900 66px Pretendard, sans-serif';
-  g.fillText(station.name, 384, 120);
-  g.fillStyle = '#334155';
-  g.font = '700 24px Pretendard, sans-serif';
-  g.fillText(station.en, 384, 168);
+  g.font = '900 72px Pretendard, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(station.name, 512, 108);
+  g.fillStyle = '#475569';
+  g.font = '700 26px Pretendard, sans-serif';
+  g.fillText(`${station.code} · ${station.en}`, 512, 166);
+
+  g.fillStyle = '#e2e8f0';
+  g.font = '700 32px Pretendard, sans-serif';
+  g.textAlign = 'left';
+  if (prevSt) g.fillText(`← ${prevSt.name}`, 36, 129);
+  g.textAlign = 'right';
+  if (nextSt) g.fillText(`${nextSt.name} →`, 988, 129);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createSuseoOverheadSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = '#202226';
+  g.fillRect(0, 0, 1024, 192);
+  g.strokeStyle = '#3f444c';
+  g.lineWidth = 4;
+  g.strokeRect(4, 4, 1016, 184);
+
+  g.fillStyle = '#ffffff';
+  g.font = '700 64px Pretendard, sans-serif';
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('←', 36, 96);
+
+  // GTX-A 원형 로고
+  g.fillStyle = '#9A4882';
+  g.beginPath(); g.arc(158, 96, 46, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffffff';
+  g.font = '900 26px Pretendard, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('GTX', 158, 84);
+  g.font = '800 24px Pretendard, sans-serif';
+  g.fillText('A', 158, 114);
+
+  g.textAlign = 'left';
+  g.font = '800 46px Pretendard, sans-serif';
+  g.fillText('성남 · 동탄', 228, 78);
+  g.fillStyle = '#cbd5e1';
+  g.font = '500 24px Pretendard, sans-serif';
+  g.fillText('Seongnam · Dongtan', 230, 126);
+
+  // SRT 박스 + 화살표
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.roundRect(816, 62, 106, 68, 8); g.fill();
+  g.fillStyle = '#4f1e37';
+  g.font = '900 32px Pretendard, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('SRT', 869, 98);
+  g.fillStyle = '#ffffff';
+  g.font = '700 62px Pretendard, sans-serif';
+  g.fillText('↑', 964, 96);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
