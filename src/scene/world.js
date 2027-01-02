@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=86';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=87';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=86';
+} from './textures.js?v=87';
 
 
 
@@ -1328,7 +1328,7 @@ export function createWorld(canvas, profile) {
     side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(false), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     sideCabR: new THREE.MeshStandardMaterial({ map: createGtxSideTexture('cabR'), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     sideCabL: new THREE.MeshStandardMaterial({ map: createGtxSideTexture('cabL'), metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
-    blueEnd: new THREE.MeshStandardMaterial({ color: 0x6a93ad, metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
+    blueEnd: new THREE.MeshStandardMaterial({ color: 0x3d8ec4, metalness: 0.15, roughness: 0.36, emissive: 0x1c252e, emissiveIntensity: 0.38 }),
     roof: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.15, roughness: 0.45, emissive: 0x262c34, emissiveIntensity: 0.35 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.45, roughness: 0.65 })
   };

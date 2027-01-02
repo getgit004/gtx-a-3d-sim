@@ -201,8 +201,8 @@ export function createGtxFrontTexture(carNo = 'A701') {
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  // V86: 차체·노즈와 100% 동일한 공식 슬레이트 스틸블루(#6a93ad) 베이스! (파란색 단차 0%!)
-  g.fillStyle = '#6a93ad';
+  // V86: 차체·노즈와 100% 동일한 공식 슬레이트 스틸블루(#3d8ec4) 베이스! (파란색 단차 0%!)
+  g.fillStyle = '#3d8ec4';
   g.fillRect(0, 0, 512, 512);
 
   // IMG_0833 실차처럼 상단~측면 끝까지 감싸는 풀-위드 글로시 블랙 마스크 (U자 하단만 블루 턱 노출!)
@@ -212,12 +212,13 @@ export function createGtxFrontTexture(carNo = 'A701') {
   mg.addColorStop(1.0, '#0a0d12');
   g.fillStyle = mg;
   g.beginPath();
-  g.moveTo(8, 0);
-  g.lineTo(504, 0);
-  g.quadraticCurveTo(506, 260, 444, 386);
-  g.quadraticCurveTo(380, 434, 256, 438);
-  g.quadraticCurveTo(132, 434, 68, 386);
-  g.quadraticCurveTo(6, 260, 8, 0);
+  g.moveTo(4, 0);
+  g.lineTo(508, 0);
+  g.lineTo(494, 286);
+  g.quadraticCurveTo(476, 404, 412, 434);
+  g.lineTo(100, 434);
+  g.quadraticCurveTo(36, 404, 18, 286);
+  g.lineTo(4, 0);
   g.closePath();
   g.fill();
 
@@ -303,7 +304,7 @@ export function createGtxFrontTexture(carNo = 'A701') {
   g.fillText(carNo, 256, 338);
 
   // 하단 블루 U-턱 (IMG_0833처럼 검은 가로 바 없이 매끈한 슬레이트 스틸블루!)
-  g.fillStyle = '#6a93ad';
+  g.fillStyle = '#3d8ec4';
   g.fillRect(0, 444, 512, 68);
   g.fillStyle = 'rgba(255,255,255,0.12)';
   g.fillRect(0, 444, 512, 4);
@@ -322,9 +323,9 @@ export function createGtxSideTexture(mode = false) {
   const noseLeft = mode === 'cabL';
   const noseRight = mode === 'cabR' || mode === true;
 
-  // V84: IMG_0758 공식 펄화이트(#f2f2ef) + 슬레이트 스틸블루(#6a93ad)
+  // V84: IMG_0758 공식 펄화이트(#f2f2ef) + 슬레이트 스틸블루(#3d8ec4)
   // 1호차 비대칭: 앞쪽(전두부)만 192px + GTX-A + Door #1 + 14열 X격자 / 뒤쪽(2호차 연결부)은 2호차와 동일한 96px + 10열!
-  const gtxBlue = '#6a93ad';
+  const gtxBlue = '#3d8ec4';
   g.fillStyle = '#f2f2ef';
   g.fillRect(0, 0, 1024, 256);
 
