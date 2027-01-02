@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=19';
-import { TrainPhysics } from './physics/trainPhysics.js?v=19';
-import { RailSound } from './audio/sound.js?v=19';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=19';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=20';
+import { TrainPhysics } from './physics/trainPhysics.js?v=20';
+import { RailSound } from './audio/sound.js?v=20';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=20';
 
 const $ = (id) => document.getElementById(id);
 
@@ -390,7 +390,13 @@ function loop(ts) {
     $('mrVal').textContent = physics.mrBar.toFixed(1);
     const g = Math.round(sample.grade);
     $('gradeVal').textContent = `${g > 0 ? '+' : ''}${g}‰`;
-    $('zoneChip').textContent = sample.zone;
+    const sNext = profile.sample(Math.min(TRACK_LENGTH, physics.z + 10));
+    const dyaw = sNext.yaw - sample.yaw;
+    const rad = Math.abs(dyaw) > 0.0005 ? Math.round(10 / Math.abs(dyaw)) : 0;
+    const curveTxt = rad > 0 && rad < 5000 ? `R${rad}m ${dyaw > 0 ? '우' : '좌'}` : '직선';
+    const gradeTxt = g === 0 ? '평탄 0‰' : `${g > 0 ? '+' : ''}${g}‰`;
+    const kmTxt = (physics.z / 1000).toFixed(2);
+    $('zoneChip').textContent = `${kmTxt}km · ${gradeTxt} · ${curveTxt}`;
     const sigSys = physics.z >= 14600 ? 'ATC · TVM430' : 'ATP';
     if (state.lastSigSys && state.lastSigSys !== sigSys) {
       sound.playChime();

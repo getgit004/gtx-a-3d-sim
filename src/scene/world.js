@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=19';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=20';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -15,7 +15,7 @@ import {
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
   createPsdFixedGlassTexture
-} from './textures.js?v=19';
+} from './textures.js?v=20';
 
 
 
@@ -305,13 +305,7 @@ export function createWorld(canvas, profile) {
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x64707d, metalness: 0.72, roughness: 0.35 });
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.09, 5.18, 0, 4.0), steelMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.09, 5.18, OPP, 4.0), steelMat));
-  // 좌/우 다단 케이블 트레이 & 연속 소방/배수 배관 (IMG_0741/0745 실사!)
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.28, 3.10, 3.85, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.28, 3.10, OPP - 3.85, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.14, 1.55, 3.45, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.14, 1.55, OPP - 3.45, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, 3.68, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.12, 2.25, OPP - 3.68, 4.0), steelMat));
+  // V20: 케이블 트레이/배관은 정거장 침범 방지를 위해 아래 tunnelSpans 내부에만 생성!
 
   // V17: 양 선로 상부 연속 강체전차선 알루미늄 빔 (DoubleSide — 아래/위 어느 시점에서도 100% 선명!)
   const catBeamMat = new THREE.MeshStandardMaterial({ color: 0x9aa1aa, metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide, emissive: 0x222830, emissiveIntensity: 0.28 });
@@ -322,12 +316,12 @@ export function createWorld(canvas, profile) {
   const natmMat = new THREE.MeshStandardMaterial({
     map: natmTex, emissive: 0x161915, emissiveIntensity: 0.36, roughness: 0.90, side: THREE.BackSide
   });
-  const sortedStops = [...GTX_A_STATIONS.slice(1)].sort((a, b) => a.z - b.z);
+  const sortedStops = [...GTX_A_STATIONS].sort((a, b) => a.z - b.z);
   const tunnelSpans = [];
   let cursorZ = 0;
   for (const st of sortedStops) {
-    const gapStart = Math.max(0, st.z - 146);
-    const gapEnd = Math.min(TRACK_LENGTH, st.z + 36);
+    const gapStart = Math.max(0, st.z - 150.5);
+    const gapEnd = Math.min(TRACK_LENGTH, st.z + 40.5);
     if (gapStart > cursorZ + 24) tunnelSpans.push({ start: cursorZ, end: gapStart });
     cursorZ = gapEnd;
   }
@@ -343,6 +337,26 @@ export function createWorld(canvas, profile) {
     const curve = new THREE.CatmullRomCurve3(pts);
     const segs = Math.max(4, Math.floor((span.end - span.start) / 20));
     scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 6.35, 14, false), natmMat));
+    // V20: 터널 전용 아치형 피난연결통로(IMG_0806) & 고속선(수서~동탄 z>=14600) 중앙 트러스 지지대(IMG_0805!)
+    const alcoveMat = new THREE.MeshBasicMaterial({ color: 0xdfe6ee });
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.25 });
+    for (let z = span.start + 120; z < span.end - 80; z += 260) {
+      const s = profile.sample(z);
+      const alcove = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.2, 2.2), alcoveMat);
+      alcove.position.set(s.x + OPP - 4.35, s.y + 1.9, z);
+      scene.add(alcove);
+    }
+    if (span.end >= 14600) {
+      for (let z = Math.max(span.start + 40, 14600); z < span.end - 40; z += 65) {
+        const s = profile.sample(z);
+        const dropL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.08), trussMat);
+        dropL.position.set(s.x + MID - 0.14, s.y + 5.75, z); scene.add(dropL);
+        const dropR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.08), trussMat);
+        dropR.position.set(s.x + MID + 0.14, s.y + 5.75, z); scene.add(dropR);
+        const xArm = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.06, 0.06), trussMat);
+        xArm.position.set(s.x + MID, s.y + 5.18, z); scene.add(xArm);
+      }
+    }
   }
 
   // 한강 하저 Shield TBM 원형 세그먼트 구간 오버레이 (정거장 구간 제외!)
@@ -363,7 +377,7 @@ export function createWorld(canvas, profile) {
   }
 
   // 벽면 조명 + V자형 강체전차선 브래킷 + 노랑/검정 위험 표지 + 녹색 유도등 (IMG_0741!)
-  const stationZones = GTX_A_STATIONS.slice(1).map((s) => ({ start: s.z - 180, end: s.z + 65 }));
+  const stationZones = GTX_A_STATIONS.map((s) => ({ start: s.z - 156, end: s.z + 46 }));
   const isStationZ = (z) => stationZones.some((sz) => z >= sz.start && z <= sz.end);
   const tunnelSteps = [];
   for (let z = 0; z < TRACK_LENGTH; z += 18) {
@@ -770,14 +784,14 @@ export function createWorld(canvas, profile) {
     }
 
     // V16: 역 양끝 콘크리트 포털 마감벽 (터널-승강장 빈틈 완전 봉합!)
-    const portalMat = new THREE.MeshStandardMaterial({ color: 0x3a3e40, roughness: 0.88 });
+    const portalMat = new THREE.MeshStandardMaterial({ color: 0x262928, roughness: 0.92, side: THREE.DoubleSide });
     for (const pz of [-150.2, 40.2]) {
-      const pTop = new THREE.Mesh(new THREE.BoxGeometry(20.6, 2.2, 0.8), portalMat);
-      pTop.position.set(MID, 5.4, pz); stGroup.add(pTop);
-      const pSideL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 6.2, 0.8), portalMat);
-      pSideL.position.set(5.05, 3.0, pz); stGroup.add(pSideL);
-      const pSideR = new THREE.Mesh(new THREE.BoxGeometry(5.8, 6.2, 0.8), portalMat);
-      pSideR.position.set(OPP - 5.05, 3.0, pz); stGroup.add(pSideR);
+      const pTop = new THREE.Mesh(new THREE.BoxGeometry(26.0, 9.5, 1.2), portalMat);
+      pTop.position.set(MID, 9.0, pz); stGroup.add(pTop);
+      const pSideL = new THREE.Mesh(new THREE.BoxGeometry(9.2, 16.0, 1.2), portalMat);
+      pSideL.position.set(6.75, 5.5, pz); stGroup.add(pSideL);
+      const pSideR = new THREE.Mesh(new THREE.BoxGeometry(9.2, 16.0, 1.2), portalMat);
+      pSideR.position.set(OPP - 6.75, 5.5, pz); stGroup.add(pSideR);
     }
     scene.add(stGroup);
   }
@@ -813,13 +827,23 @@ export function createWorld(canvas, profile) {
   // V12: 내 열차 4량 외부 편성 (열차 밖 시점 전용!)
   const playerCars = [];
   const playerDoorMeshes = [];
-  const extDoorMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.3, metalness: 0.25, emissive: 0x222830, emissiveIntensity: 0.35 });
+  const extDoorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 });
+  const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xB83B8E, roughness: 0.35 });
   for (let i = 0; i < 4; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
     // V19: 정차 시 PSD와 함께 실제로 슬라이드 개폐되는 외부 출입문 3짝!
+    // V20: 열리면 내부 검은 개구부가 드러나는 승강장쪽(좌측) 실제 출입문 슬라이드!
     for (const dz of [-4.6, 0.0, 4.6]) {
-      const dm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.15, 1.38), extDoorMat);
-      dm.position.set(1.56, 2.28, dz);
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.18, 1.44), new THREE.MeshBasicMaterial({ color: 0x0b1016 }));
+      rec.position.set(1.535, 2.26, dz); pCar.add(rec);
+      const dm = new THREE.Group();
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.16, 1.42), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
+      dm.add(leaf);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 1.36), doorTrimMat);
+      bar.position.set(0.01, 0.96, 0); dm.add(bar);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.72), extDoorMat);
+      win.position.set(0.01, 0.18, 0); dm.add(win);
+      dm.position.set(1.565, 2.26, dz);
       dm.userData.baseZ = dz;
       pCar.add(dm);
       playerDoorMeshes.push(dm);
@@ -952,9 +976,12 @@ export function createWorld(canvas, profile) {
       if (cz < 10 || cz > TRACK_LENGTH - 10) { car.visible = false; continue; }
       car.visible = true;
       const os = profile.sample(cz);
+      const osF = profile.sample(Math.max(0, cz - 6));
+      const osB = profile.sample(Math.min(TRACK_LENGTH, cz + 6));
+      const exactPitch = Math.atan2(osB.y - osF.y, 12);
       const nx = Math.cos(os.yaw), nz = -Math.sin(os.yaw);
       car.position.set(os.x + nx * OPP, os.y, cz + nz * OPP);
-      car.rotation.set(os.pitch, os.yaw, 0);
+      car.rotation.set(exactPitch, os.yaw, 0);
     }
   }
 
@@ -982,8 +1009,11 @@ export function createWorld(canvas, profile) {
       if (isExterior) {
         const pz = z - i * 19.5;
         const ps = profile.sample(Math.max(0, pz));
+        const psF = profile.sample(Math.min(TRACK_LENGTH, Math.max(0, pz + 6)));
+        const psB = profile.sample(Math.max(0, pz - 6));
+        const exactP = Math.atan2(psB.y - psF.y, 12);
         pc.position.set(ps.x, ps.y, pz);
-        pc.rotation.set(ps.pitch, ps.yaw + Math.PI, 0);
+        pc.rotation.set(exactP, ps.yaw + Math.PI, 0);
       }
     }
 
