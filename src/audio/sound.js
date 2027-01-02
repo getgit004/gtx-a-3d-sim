@@ -395,7 +395,7 @@ export class RailSound {
     try {
       this._annAudio.muted = true;
       this._annAudio.volume = 0;
-      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=67';
+      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=68';
       const p = this._annAudio.play();
       if (p && p.then) {
         p.then(() => {
@@ -425,8 +425,8 @@ export class RailSound {
 
     audio.muted = false;
     audio.volume = 0.11; // 객실에 은은하게 들리는 편안한 음량!
-    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=67`;
-    const enUrl = `./audio/ann_en_${st.id}.mp3?v=67`;
+    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=68`;
+    const enUrl = `./audio/ann_en_${st.id}.mp3?v=68`;
     audio.src = koUrl;
     audio.load();
 

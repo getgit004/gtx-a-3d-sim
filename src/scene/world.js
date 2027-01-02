@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=67';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=68';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=67';
+} from './textures.js?v=68';
 
 
 
@@ -266,8 +266,9 @@ function buildSingleCar(isFront, mats) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
-    geo.computeVertexNormals();
-    return geo;
+    const sharpSide = geo.toNonIndexed();
+    sharpSide.computeVertexNormals();
+    return sharpSide;
   };
   car.add(new THREE.Mesh(makeBarrelSideGeo(1), mats.side));
   car.add(new THREE.Mesh(makeBarrelSideGeo(-1), mats.side));
@@ -333,29 +334,48 @@ function buildSingleCar(isFront, mats) {
   car.add(underEq);
 
   if (isFront) {
-    // V66: 배럴 차체(±1.39~1.555m)와 매끈하게 이어지는 블루 전두부 칼라 + 일체형 유선형 노즈 (흰 이마 단차 제거!)
-    const collarGeo = new THREE.ExtrudeGeometry(barrelShape, { depth: 0.62, bevelEnabled: false, curveSegments: 10 });
-    collarGeo.translate(0, 0, -10.27);
-    car.add(new THREE.Mesh(collarGeo, mats.blueEnd));
+    // V68: 깍두기 BoxGeometry & 삐져나온 칼라 완전 폐기 -> 배럴 단면에서 매끈하게 이어지는 유선형 테이퍼 전두부 (IMG_0875!)
+    const noseShape = new THREE.Shape();
+    // Side profile (x = +z offset from -9.65, y = height) extruded along car width!
+    // Actually extrude barrelShape FORWARD with subtle taper? Cleaner: lofted 3-slice aerodynamic nose shell!
+    const zBack = -9.65;
+    const zFront = -11.05;
+    const noseBevelShape = new THREE.Shape();
+    noseBevelShape.moveTo(-1.38, 1.00);
+    noseBevelShape.lineTo(1.38, 1.00);
+    noseBevelShape.lineTo(1.50, 2.05);
+    noseBevelShape.lineTo(1.35, 3.74);
+    noseBevelShape.quadraticCurveTo(0, 4.00, -1.35, 3.74);
+    noseBevelShape.lineTo(-1.50, 2.05);
+    noseBevelShape.closePath();
+    const noseBodyGeo = new THREE.ExtrudeGeometry(noseBevelShape, {
+      depth: 1.05,
+      bevelEnabled: true,
+      bevelThickness: 0.34,
+      bevelSize: 0.05,
+      bevelSegments: 4,
+      curveSegments: 12
+    });
+    noseBodyGeo.translate(0, 0, zBack - 1.05);
+    car.add(new THREE.Mesh(noseBodyGeo, mats.blueEnd));
 
-    const cabNose = new THREE.Mesh(
-      new THREE.BoxGeometry(2.86, 2.94, 1.38),
-      [mats.blueEnd, mats.blueEnd, mats.blueEnd, mats.dark, mats.blueEnd, mats.front]
-    );
-    cabNose.position.set(0, 2.30, -10.32);
-    cabNose.rotation.x = 0.16;
-    car.add(cabNose);
+    // 매끈한 경사 전면 유리 마스크 (7761 GTX-A · A701 · 도트 LED) — 전두부 앞면에 딱 밀착!
+    const frontMaskGeo = new THREE.PlaneGeometry(2.58, 2.66);
+    const frontMask = new THREE.Mesh(frontMaskGeo, mats.front);
+    frontMask.position.set(0, 2.40, zFront - 0.00);
+    frontMask.rotation.set(0.14, Math.PI, 0);
+    car.add(frontMask);
 
-    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (배럴 경사 밀착!)
+    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (유선형 노즈 측면에 딱 밀착!)
     const cabSideGlass = new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.18, metalness: 0.4 });
     const cabMagMat = new THREE.MeshBasicMaterial({ color: 0xB83B8E });
     for (const sx of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.78), cabSideGlass);
-      sw.position.set(sx * 1.445, 2.52, -10.16);
+      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.72), cabSideGlass);
+      sw.position.set(sx * 1.515, 2.50, -10.16);
       sw.rotation.y = sx * Math.PI * 0.5;
       car.add(sw);
-      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.11), cabMagMat);
-      sm.position.set(sx * 1.45, 2.04, -10.16);
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.11), cabMagMat);
+      sm.position.set(sx * 1.522, 2.04, -10.16);
       sm.rotation.y = sx * Math.PI * 0.5;
       car.add(sm);
     }
@@ -381,8 +401,8 @@ function buildSingleCar(isFront, mats) {
     car.add(coupler);
 
     // 실제 전조등 포인트 라이트 (터널 앞을 밝힘!)
-    const ptLight = new THREE.PointLight(0xfff4d6, 28, 56, 1.35);
-    ptLight.position.set(0, 1.85, -12.6);
+    const ptLight = new THREE.PointLight(0xfff4d6, 10, 48, 1.45);
+    ptLight.position.set(0, 1.85, -13.4);
     car.add(ptLight);
   }
 
@@ -1184,7 +1204,7 @@ export function createWorld(canvas, profile) {
   const buildAngledDoorGeo = (sideSgn) => {
     const yD = [1.02, 2.05, 3.24];
     const zH = 0.74;
-    const xOff = 0.024;
+    const xOff = 0.036;
     const pos = [];
     const uv = [];
     const idx = [];
@@ -1206,8 +1226,9 @@ export function createWorld(canvas, profile) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
-    geo.computeVertexNormals();
-    return geo;
+    const sharpGeo = geo.toNonIndexed();
+    sharpGeo.computeVertexNormals();
+    return sharpGeo;
   };
   const angledDoorGeoR = buildAngledDoorGeo(1);
   const angledDoorGeoL = buildAngledDoorGeo(-1);
