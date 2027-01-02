@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>GTX-A 3D 대심도 시뮬레이터</title>
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
   <script type="importmap">
   {
     "imports": {
@@ -105,7 +105,7 @@
 
     <div class="modal" id="lobby">
       <div class="card">
-        <div class="badge">Three.js WebGL · GTX-A V20</div>
+        <div class="badge">Three.js WebGL · GTX-A V21</div>
         <h1>GTX-A 대심도 3D</h1>
         <p>국가철도공단 공식 철도거리표 · 좌측통행 고증 · TBM 대심도 터널 · Animated 스크린도어</p>
         <div class="spec-list">
@@ -114,7 +114,11 @@
           • <b>교행</b> 좌측통행 고증 · 우측 반대선로 GTX-A 입체 열차<br/>
           • <b>조작</b> 노치 버튼 / 키보드 W·S·↑·↓, Space(EB), H(경적), D(출입문)
         </div>
-        <button class="primary" id="btnStart">운정중앙역 출발</button>
+                <div style="margin-bottom:10px;text-align:left;">
+          <label style="font-size:11px;color:#94a3b8;font-weight:700;">출발역 선택 / 텔레포트</label>
+          <select id="selStartStation" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);font-size:13px;font-weight:700;"></select>
+        </div>
+        <button class="primary" id="btnStart">선택 역에서 출발</button>
       </div>
     </div>
 
@@ -137,6 +141,10 @@
         <h1>운행 일시정지</h1>
         <p>잠시 정지했습니다. 준비되면 계속 운행하세요.</p>
         <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="margin-bottom:10px;text-align:left;">
+          <label style="font-size:11px;color:#94a3b8;font-weight:700;">역 위치 즉시 텔레포트</label>
+          <select id="selWarpStation" style="width:100%;margin-top:4px;padding:8px;border-radius:10px;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);font-size:13px;font-weight:700;"></select>
+        </div>
           <button class="primary" id="btnResume">계속 운전</button>
           <button class="sw" id="btnPauseRestart" style="min-height:46px;border-radius:12px;">처음부터 재시작</button>
           <button class="sw" id="btnPauseLobby" style="min-height:46px;border-radius:12px;">로비로 나가기</button>
@@ -145,6 +153,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=20"></script>
+  <script type="module" src="src/main.js?v=21"></script>
 </body>
 </html>

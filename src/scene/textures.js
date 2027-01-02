@@ -657,3 +657,31 @@ export function createPsdHeaderBannerTexture(station, prevSt = null, nextSt = nu
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+export function createOpenDoorInteriorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 160; c.height = 256;
+  const g = c.getContext('2d');
+  // 밝은 주백색 LED 실내조명 + 천장
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#fffef5');
+  bg.addColorStop(0.28, '#dbeafe');
+  bg.addColorStop(0.62, '#93c5fd');
+  bg.addColorStop(0.75, '#475569');
+  bg.addColorStop(1, '#64748b');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 160, 256);
+  // 좌·우 스카이블루 시트 끝자락
+  g.fillStyle = '#3b82f6';
+  g.fillRect(8, 128, 34, 72);
+  g.fillRect(118, 128, 34, 72);
+  // 중앙 스테인리스 손잡이 봉
+  g.fillStyle = '#e2e8f0';
+  g.fillRect(76, 16, 8, 224);
+  // 바닥 안전선
+  g.fillStyle = '#facc15';
+  g.fillRect(0, 236, 160, 12);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

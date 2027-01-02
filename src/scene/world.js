@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=20';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=21';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -14,26 +14,51 @@ import {
   createGreenGlowTexture,
   createWoodCeilingTexture, createGraniteTileTexture, createPlatformWallPanelTexture, createPsdHeaderBannerTexture,
   createPsdDoorTexture,
-  createPsdFixedGlassTexture
-} from './textures.js?v=20';
+  createPsdFixedGlassTexture,
+  createOpenDoorInteriorTexture
+} from './textures.js?v=21';
 
 
 
 function buildSingleArmPantograph() {
   const p = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.25, emissive: 0x262b32, emissiveIntensity: 0.3 });
-  const darkM = new THREE.MeshStandardMaterial({ color: 0x1e2228, metalness: 0.5, roughness: 0.5 });
-  const ins = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 0.9), darkM);
-  ins.position.set(0, 3.86, 0); p.add(ins);
-  // 하부 경사 암
-  const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 1.35), metal);
-  arm1.position.set(0, 4.30, -0.35); arm1.rotation.x = -0.62; p.add(arm1);
-  // 상부 경사 암
-  const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.35), metal);
-  arm2.position.set(0, 4.86, -0.35); arm2.rotation.x = 0.58; p.add(arm2);
-  // 집전판(습동판 — y=5.16 강체전차선에 딱 접촉!)
-  const pan = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.06, 0.28), metal);
-  pan.position.set(0, 5.15, 0.18); p.add(pan);
+  const metal = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.82, roughness: 0.22, emissive: 0x2c333c, emissiveIntensity: 0.35 });
+  const darkM = new THREE.MeshStandardMaterial({ color: 0x20252d, metalness: 0.65, roughness: 0.38 });
+  const ceramMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, emissive: 0x3b424c, emissiveIntensity: 0.25 });
+  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.7 });
+
+  // 베이스 프레임 & 4점 주름 세라믹 애자!
+  const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 1.38), darkM);
+  baseFrame.position.set(0, 3.92, 0); p.add(baseFrame);
+  for (const ix of [-0.46, 0.46]) {
+    for (const iz of [-0.54, 0.54]) {
+      const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.26, 10), ceramMat);
+      ins.position.set(ix, 3.80, iz); p.add(ins);
+    }
+  }
+  // 관절식 하부 튜브 암 (트윈)
+  for (const ax of [-0.14, 0.14]) {
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 1.25, 8), metal);
+    lo.position.set(ax, 4.30, -0.32); lo.rotation.x = -0.66; p.add(lo);
+  }
+  // 중앙 엘보 힌지 조인트
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.52, 10), darkM);
+  hinge.rotation.z = Math.PI * 0.5;
+  hinge.position.set(0, 4.62, -0.78); p.add(hinge);
+  // 상부 집전 암 (트윈 V자)
+  for (const sx of [-1, 1]) {
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 1.28, 8), metal);
+    up.position.set(sx * 0.22, 4.92, -0.26); up.rotation.x = 0.88; up.rotation.z = sx * -0.14; p.add(up);
+  }
+  // 집전판 (카본 스트립 + 휘어진 양끝 혼 — y=5.15 강체전차선 정확 접촉!)
+  const panHead = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.055, 0.16), metal);
+  panHead.position.set(0, 5.15, 0.26); p.add(panHead);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.04, 0.12), carbonMat);
+  strip.position.set(0, 5.17, 0.26); p.add(strip);
+  for (const hx of [-0.84, 0.84]) {
+    const horn = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.10), metal);
+    horn.position.set(hx, 5.11, 0.26); horn.rotation.z = hx < 0 ? 0.42 : -0.42; p.add(horn);
+  }
   return p;
 }
 
@@ -446,7 +471,7 @@ export function createWorld(canvas, profile) {
   const insRibMat = new THREE.MeshStandardMaterial({ color: 0x3f3c3a, roughness: 0.55, metalness: 0.15 });
   const armClampMat = new THREE.MeshStandardMaterial({ color: 0xb8bdc2, roughness: 0.35, metalness: 0.72 });
   const catInsInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 8), insRibMat, tunnelSteps.length * 2);
-  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.09, 0.14), armClampMat, tunnelSteps.length * 2);
+  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.65, 0.09, 0.14), armClampMat, tunnelSteps.length * 2);
   let cii = 0;
   for (let k = 0; k < tunnelSteps.length; k++) {
     const z = tunnelSteps[k];
@@ -832,21 +857,26 @@ export function createWorld(canvas, profile) {
   for (let i = 0; i < 4; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
     // V19: 정차 시 PSD와 함께 실제로 슬라이드 개폐되는 외부 출입문 3짝!
-    // V20: 열리면 내부 검은 개구부가 드러나는 승강장쪽(좌측) 실제 출입문 슬라이드!
-    for (const dz of [-4.6, 0.0, 4.6]) {
-      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.18, 1.44), new THREE.MeshBasicMaterial({ color: 0x0b1016 }));
-      rec.position.set(1.535, 2.26, dz); pCar.add(rec);
-      const dm = new THREE.Group();
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.16, 1.42), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
-      dm.add(leaf);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 1.36), doorTrimMat);
-      bar.position.set(0.01, 0.96, 0); dm.add(bar);
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.72), extDoorMat);
-      win.position.set(0.01, 0.18, 0); dm.add(win);
-      dm.position.set(1.565, 2.26, dz);
-      dm.userData.baseZ = dz;
-      pCar.add(dm);
-      playerDoorMeshes.push(dm);
+    // V21: 좌·우 양측 실제 출입문 슬라이드 + 열리면 환한 객실 내부(시트·조명·손잡이 봉) 노출!
+    const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
+    for (const sideSgn of [1, -1]) {
+      for (const dz of [-4.6, 0.0, 4.6]) {
+        const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.16), openIntMat);
+        rec.position.set(sideSgn * 1.54, 2.26, dz);
+        rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        pCar.add(rec);
+        const dm = new THREE.Group();
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.16, 1.42), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
+        dm.add(leaf);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 1.36), doorTrimMat);
+        bar.position.set(sideSgn * 0.01, 0.96, 0); dm.add(bar);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.72), extDoorMat);
+        win.position.set(sideSgn * 0.01, 0.18, 0); dm.add(win);
+        dm.position.set(sideSgn * 1.57, 2.26, dz);
+        dm.userData.baseZ = dz;
+        pCar.add(dm);
+        playerDoorMeshes.push(dm);
+      }
     }
     if (i === 1 || i === 2) pCar.add(buildSingleArmPantograph());
     const b1 = buildGtxBogie(); b1.position.set(0, 0, 5.8); pCar.add(b1);
@@ -981,7 +1011,7 @@ export function createWorld(canvas, profile) {
       const exactPitch = Math.atan2(osB.y - osF.y, 12);
       const nx = Math.cos(os.yaw), nz = -Math.sin(os.yaw);
       car.position.set(os.x + nx * OPP, os.y, cz + nz * OPP);
-      car.rotation.set(exactPitch, os.yaw, 0);
+      car.rotation.set(-exactPitch, os.yaw, 0);
     }
   }
 
@@ -1013,7 +1043,7 @@ export function createWorld(canvas, profile) {
         const psB = profile.sample(Math.max(0, pz - 6));
         const exactP = Math.atan2(psB.y - psF.y, 12);
         pc.position.set(ps.x, ps.y, pz);
-        pc.rotation.set(exactP, ps.yaw + Math.PI, 0);
+        pc.rotation.set(-exactP, ps.yaw + Math.PI, 0);
       }
     }
 

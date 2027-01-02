@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=20';
-import { TrainPhysics } from './physics/trainPhysics.js?v=20';
-import { RailSound } from './audio/sound.js?v=20';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=20';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=21';
+import { TrainPhysics } from './physics/trainPhysics.js?v=21';
+import { RailSound } from './audio/sound.js?v=21';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 
@@ -216,7 +216,11 @@ function startGame() {
   state.demo = false;
   state.paused = false;
   state.stations = GTX_A_STATIONS.map((s) => ({ ...s, done: false }));
-  state.nextIdx = 1;
+  const startEl = document.getElementById('selStartStation');
+  const startIdx = startEl ? Number(startEl.value) : 0;
+  const startSt = GTX_A_STATIONS[startIdx] || GTX_A_STATIONS[0];
+  physics.z = startSt.z;
+  state.nextIdx = startIdx + 1;
   state.stopErrorsCm = [];
   state.chimedFor = -1;
   state.doorRatio = 0;
@@ -689,3 +693,43 @@ if (cv) {
     state.extOrbit.dist = Math.max(5.5, Math.min(44, state.extOrbit.dist + e.deltaY * 0.02));
   }, { passive: true });
 }
+
+
+// V21: 역 위치 즉시 텔레포트 (운정중앙~동탄 전 역 지원!)
+function populateStationSelects() {
+  for (const id of ['selStartStation', 'selWarpStation']) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.innerHTML = '';
+    GTX_A_STATIONS.forEach((st, idx) => {
+      if (!st.stop) return;
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${st.code} ${st.name} (${(st.z / 1000).toFixed(1)}km)`;
+      el.appendChild(opt);
+    });
+  }
+  const ws = document.getElementById('selWarpStation');
+  if (ws) ws.onchange = () => {
+    const idx = Number(ws.value);
+    warpToStation(idx);
+    togglePause();
+  };
+}
+function warpToStation(stIdx) {
+  const st = GTX_A_STATIONS[stIdx];
+  if (!st) return;
+  physics.z = st.z;
+  physics.speed = 0;
+  physics.setNotch(-3);
+  physics.doorsOpen = false;
+  state.doorRatio = 0;
+  state.activeDoorSt = null;
+  state.nextIdx = Math.min(GTX_A_STATIONS.length - 1, stIdx + 1);
+  for (let i = 0; i < GTX_A_STATIONS.length; i++) GTX_A_STATIONS[i].done = i <= stIdx;
+  state.oncoming = null;
+  state.nextOncTimer = 8;
+  renderNotches();
+  toast(`${st.name}역으로 이동 완료!`);
+}
+populateStationSelects();
