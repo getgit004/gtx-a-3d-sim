@@ -84,8 +84,6 @@ export class TrainPhysics {
         this.notch = -5;
         this.sigEb = true;
         net = Math.min(net, -s.ebDecel);
-      } else if (this.atcOn && this.speed > limit + 4) {
-        net = Math.min(net, -0.85);
       }
     }
 

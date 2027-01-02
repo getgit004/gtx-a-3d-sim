@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=31';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=32';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=31';
+} from './textures.js?v=32';
 
 
 
@@ -154,7 +154,8 @@ function buildTrackRibbon(profile, stepM, halfWidth, heightOffset, latOffset = 0
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw);
     const nz = -Math.sin(s.yaw);
-    const cx = s.x + nx * latOffset;
+    const _dynLat = latOffset + (latOffset >= -0.6 ? getSuseoFlare(z) : (latOffset <= -3.6 ? -getSuseoFlare(z) : 0));
+    const cx = s.x + nx * _dynLat;
     const cz = z + nz * latOffset;
     const cy = s.y + heightOffset;
     positions.push(
@@ -348,13 +349,14 @@ export function createWorld(canvas, profile) {
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
     for (const tc of [0, OPP]) {
-      tDummy.position.set(s.x + nx * tc, s.y + 0.045, z + nz * tc);
+      const _fl = tc === 0 ? getSuseoFlare(z) : -getSuseoFlare(z);
+      tDummy.position.set(s.x + nx * (tc + _fl), s.y + 0.045, z + nz * (tc + _fl));
       tDummy.rotation.order = 'YXZ';
       tDummy.rotation.set(-s.pitch, s.yaw, 0);
       tDummy.updateMatrix();
       tieInst.setMatrixAt(ti++, tDummy.matrix);
       for (const rs of [-0.72, 0.72]) {
-        tDummy.position.set(s.x + nx * (tc + rs), s.y + 0.055, z + nz * (tc + rs));
+        tDummy.position.set(s.x + nx * (tc + _fl + rs), s.y + 0.055, z + nz * (tc + _fl + rs));
         tDummy.updateMatrix();
         padInst.setMatrixAt(pi++, tDummy.matrix);
       }
@@ -652,6 +654,89 @@ export function createWorld(canvas, profile) {
     const s = profile.sample(st.z);
     const stGroup = new THREE.Group();
     stGroup.position.set(s.x, s.y, st.z);
+    if (st.id === 'suseo') {
+      const len = 190;
+      const zCenter = -55;
+      const stIdx = GTX_A_STATIONS.indexOf(st);
+      const prevSt = stIdx > 0 ? GTX_A_STATIONS[stIdx - 1] : null;
+      const nextSt = stIdx < GTX_A_STATIONS.length - 1 ? GTX_A_STATIONS[stIdx + 1] : null;
+      const doors = [];
+      const sPlatMat = new THREE.MeshStandardMaterial({ map: createGraniteTileTexture(), roughness: 0.38, metalness: 0.14 });
+      const islFloor = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.36, len), sPlatMat);
+      islFloor.position.set(MID, 1.04, zCenter); stGroup.add(islFloor);
+
+      // 중앙 섬식 천장 + 밝은 매입등
+      const islCeil = new THREE.Mesh(
+        new THREE.BoxGeometry(17.8, 0.28, len),
+        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.55, emissive: 0x4b5563, emissiveIntensity: 0.45 })
+      );
+      islCeil.position.set(MID, 5.26, zCenter); stGroup.add(islCeil);
+
+      // 외측 노출 콘크리트 벽면 (양 선로 바깥쪽 마감)
+      const outerWallMat = new THREE.MeshStandardMaterial({ map: natmTex, roughness: 0.88, emissive: 0x1e2220, emissiveIntensity: 0.35 });
+      for (const ox of [MID + 8.6, MID - 8.6]) {
+        const ow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, len), outerWallMat);
+        ow.position.set(ox, 2.7, zCenter); stGroup.add(ow);
+      }
+
+      // IMG_0834 둥근 화이트 타일 기둥 열 (사각 기둥 중복 0개!)
+      const roundColMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.42, emissive: 0x3b424c, emissiveIntensity: 0.36 });
+      for (let cz = zCenter - 78; cz <= zCenter + 78; cz += 26) {
+        const rc = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 4.15, 20), roundColMat);
+        rc.position.set(MID, 3.15, cz); stGroup.add(rc);
+      }
+
+      // IMG_0834 상단 블랙 행선 안내판: ← GTX A 성남·동탄 | SRT ↑
+      const ohMat = new THREE.MeshBasicMaterial({ map: createSuseoOverheadSignTexture(), side: THREE.DoubleSide });
+      for (const oz of [zCenter - 40, zCenter + 20]) {
+        const oh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.78, 0.14), ohMat);
+        oh.position.set(MID, 4.18, oz); stGroup.add(oh);
+      }
+
+      // 중앙 섬식 양측 마주보는 마젠타 PSD 벽 + 상단 헤더(X108 수서 → 성남) + anim 우측 문!
+      const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.96, roughness: 0.22, metalness: 0.35 });
+      const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.90, roughness: 0.22, metalness: 0.42 });
+      const psdHeaderMat = new THREE.MeshBasicMaterial({ map: createPsdHeaderBannerTexture(st, prevSt, nextSt) });
+      for (const sCfg of [{ x: MID + 4.02, anim: true }, { x: MID - 4.02, anim: false }]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, len), psdHeaderMat);
+        band.position.set(sCfg.x, 4.02, zCenter); stGroup.add(band);
+        const sof = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, len), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.48, emissive: 0x3b424c, emissiveIntensity: 0.52 }));
+        sof.position.set(sCfg.x, 4.82, zCenter); stGroup.add(sof);
+        for (let dz = zCenter - 88; dz <= zCenter + 88; dz += 13.5) {
+          const fx = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.68, 11.4), psdFixedMat);
+          fx.position.set(sCfg.x, 2.45, dz); stGroup.add(fx);
+          if (sCfg.anim) {
+            const dGeo = new THREE.BoxGeometry(0.12, 2.45, 1.65);
+            const dL = new THREE.Mesh(dGeo, psdSlideMat);
+            dL.position.set(sCfg.x + 0.05, 2.42, dz - 0.85);
+            dL.userData.baseZ = dz - 0.85; dL.userData.dir = -1;
+            stGroup.add(dL); doors.push(dL);
+            const dR = new THREE.Mesh(dGeo, psdSlideMat);
+            dR.position.set(sCfg.x + 0.05, 2.42, dz + 0.85);
+            dR.userData.baseZ = dz + 0.85; dR.userData.dir = 1;
+            stGroup.add(dR); doors.push(dR);
+          }
+        }
+      }
+
+      // IMG_0835 재정 구간 타원 캡슐 역명판
+      const plMat = new THREE.MeshBasicMaterial({ map: createStationNamePlaque(st, prevSt, nextSt), transparent: true, side: THREE.DoubleSide });
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), plMat);
+      pl.position.set(MID + 8.32, 2.95, zCenter + 16);
+      pl.rotation.y = -Math.PI * 0.5;
+      stGroup.add(pl);
+
+      // 수서역 8량 정차 표지
+      const mMat = new THREE.MeshBasicMaterial({ map: createStopMarkerTexture('8'), side: THREE.DoubleSide });
+      const mkr = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.85), mMat);
+      mkr.position.set(MID + 3.85, 3.28, 1.5);
+      stGroup.add(mkr);
+
+      stationDoorGroups[st.id] = doors;
+      scene.add(stGroup);
+      continue;
+    }
+
     stGroup.rotation.order = 'YXZ';
     stGroup.rotation.y = s.yaw;
 
@@ -755,93 +840,6 @@ export function createWorld(canvas, profile) {
     const l2 = new THREE.PointLight(0xfffaf0, 42, 120, 1.1);
     l2.position.set(MID, 4.6, zCenter - 35);
     stGroup.add(l2);
-
-    // V30: 수서역(X108) 전용 넓은 중앙 섬식 승강장 (폭 8.2m · IMG_0834/0836!)
-    if (st.id === 'suseo') {
-      const doors = [];
-      const islFloor = new THREE.Mesh(
-        new THREE.BoxGeometry(8.2, 0.36, len),
-        platMat
-      );
-      islFloor.position.set(MID, 1.04, zCenter);
-      stGroup.add(islFloor);
-
-      // 중앙 섬식 천장 + 밝은 매입등
-      const islCeil = new THREE.Mesh(
-        new THREE.BoxGeometry(17.8, 0.28, len),
-        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.55, emissive: 0x4b5563, emissiveIntensity: 0.45 })
-      );
-      islCeil.position.set(MID, 5.26, zCenter);
-      stGroup.add(islCeil);
-
-      // 외측 노출 콘크리트 벽면 (양 선로 바깥쪽 마감)
-      const outerWallMat = new THREE.MeshStandardMaterial({ map: natmTex, roughness: 0.88, emissive: 0x1e2220, emissiveIntensity: 0.35 });
-      for (const ox of [MID + 8.6, MID - 8.6]) {
-        const ow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, len), outerWallMat);
-        ow.position.set(ox, 2.7, zCenter);
-        stGroup.add(ow);
-      }
-
-      // IMG_0834 둥근 화이트 타일 기둥 열
-      const roundColMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.42, emissive: 0x3b424c, emissiveIntensity: 0.36 });
-      for (let cz = zCenter - 78; cz <= zCenter + 78; cz += 26) {
-        const rc = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 4.15, 20), roundColMat);
-        rc.position.set(MID, 3.15, cz);
-        stGroup.add(rc);
-      }
-
-      // IMG_0834 상단 블랙 행선 안내판: ← GTX A 성남·동탄 | SRT ↑
-      const ohMat = new THREE.MeshBasicMaterial({ map: createSuseoOverheadSignTexture(), side: THREE.DoubleSide });
-      for (const oz of [zCenter - 40, zCenter + 20]) {
-        const oh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.78, 0.14), ohMat);
-        oh.position.set(MID, 4.18, oz);
-        stGroup.add(oh);
-      }
-
-      // 중앙 섬식 양측 마주보는 마젠타 PSD 벽 + 상단 헤더(X108 수서 → 성남) + anim 우측 문!
-      const psdSlideMat = new THREE.MeshStandardMaterial({ map: createPsdDoorTexture('7-2', true), transparent: true, opacity: 0.96, roughness: 0.22, metalness: 0.35 });
-      const psdFixedMat = new THREE.MeshStandardMaterial({ map: createPsdFixedGlassTexture(), transparent: true, opacity: 0.90, roughness: 0.22, metalness: 0.42 });
-      const psdHeaderMat = new THREE.MeshBasicMaterial({ map: createPsdHeaderBannerTexture(st, prevSt, nextSt) });
-      for (const sCfg of [{ x: MID + 4.02, anim: true }, { x: MID - 4.02, anim: false }]) {
-        const band = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, len), psdHeaderMat);
-        band.position.set(sCfg.x, 4.02, zCenter); stGroup.add(band);
-        const sof = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, len), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.48, emissive: 0x3b424c, emissiveIntensity: 0.52 }));
-        sof.position.set(sCfg.x, 4.82, zCenter); stGroup.add(sof);
-        for (let dz = zCenter - 88; dz <= zCenter + 88; dz += 13.5) {
-          const fx = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.68, 11.4), psdFixedMat);
-          fx.position.set(sCfg.x, 2.45, dz); stGroup.add(fx);
-          if (sCfg.anim) {
-            const dGeo = new THREE.BoxGeometry(0.12, 2.45, 1.65);
-            const dL = new THREE.Mesh(dGeo, psdSlideMat);
-            dL.position.set(sCfg.x + 0.05, 2.42, dz - 0.85);
-            dL.userData.baseZ = dz - 0.85; dL.userData.dir = -1;
-            stGroup.add(dL); doors.push(dL);
-            const dR = new THREE.Mesh(dGeo, psdSlideMat);
-            dR.position.set(sCfg.x + 0.05, 2.42, dz + 0.85);
-            dR.userData.baseZ = dz + 0.85; dR.userData.dir = 1;
-            stGroup.add(dR); doors.push(dR);
-          }
-        }
-      }
-
-      // IMG_0835 재정 구간 타원 캡슐 역명판
-      const plMat = new THREE.MeshBasicMaterial({ map: createStationNamePlaque(st, prevSt, nextSt), transparent: true, side: THREE.DoubleSide });
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), plMat);
-      pl.position.set(MID + 8.32, 2.95, zCenter + 16);
-      pl.rotation.y = -Math.PI * 0.5;
-      stGroup.add(pl);
-
-      // 수서역 8량 정차 표지
-      const mTex = createStopMarkerTexture('8');
-      const mMat = new THREE.MeshBasicMaterial({ map: mTex, side: THREE.DoubleSide });
-      const mkr = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.85), mMat);
-      mkr.position.set(MID + 3.85, 3.28, st.z + 1.5);
-      stGroup.add(mkr);
-
-      stationDoorGroups[st.id] = doors;
-      scene.add(stGroup);
-      continue;
-    }
 
     // 양측 풀스크린도어 (IMG_0747/0748 실사 텍스처 + 대기 승객!)
     const doors = [];
@@ -1151,7 +1149,8 @@ export function createWorld(canvas, profile) {
       const osB = profile.sample(Math.min(TRACK_LENGTH, cz + 6));
       const exactPitch = Math.atan2(osB.y - osF.y, 12);
       const nx = Math.cos(os.yaw), nz = -Math.sin(os.yaw);
-      car.position.set(os.x + nx * OPP, os.y, cz + nz * OPP);
+      const _ofl = OPP - getSuseoFlare(cz);
+      car.position.set(os.x + nx * _ofl, os.y, cz + nz * _ofl);
       car.rotation.set(-exactPitch, os.yaw, 0);
     }
   }
@@ -1170,7 +1169,7 @@ export function createWorld(canvas, profile) {
 
     interiorCabin.visible = isInterior;
     if (isInterior) {
-      interiorCabin.position.set(s.x, s.y, z);
+      interiorCabin.position.set(s.x + nx * getSuseoFlare(z), s.y, z + nz * getSuseoFlare(z));
       interiorCabin.rotation.set(-s.pitch, s.yaw, 0);
     }
 
@@ -1183,25 +1182,29 @@ export function createWorld(canvas, profile) {
         const psF = profile.sample(Math.min(TRACK_LENGTH, Math.max(0, pz + 6)));
         const psB = profile.sample(Math.max(0, pz - 6));
         const exactP = Math.atan2(psB.y - psF.y, 12);
-        pc.position.set(ps.x, ps.y, pz);
+        const _pfl = getSuseoFlare(pz);
+        pc.position.set(ps.x + Math.cos(ps.yaw) * _pfl, ps.y, pz - Math.sin(ps.yaw) * _pfl);
         pc.rotation.set(-exactP, ps.yaw + Math.PI, 0);
       }
     }
 
     if (isCab) {
       // 0: 운전실 (실사 EMU-180 콘솔 뷰)
-      camera.position.set(s.x + sx, s.y + 3.02 + sy, z);
+      const _cf = getSuseoFlare(z);
+      camera.position.set(s.x + nx * _cf + sx, s.y + 3.02 + sy, z + nz * _cf);
       const lz = z + 45, ls = profile.sample(lz);
-      camera.lookAt(ls.x, ls.y + 2.44, lz);
+      const _lf = getSuseoFlare(lz);
+      camera.lookAt(ls.x + Math.cos(ls.yaw) * _lf, ls.y + 2.44, lz - Math.sin(ls.yaw) * _lf);
       camera.fov = 60 + (speed / 180) * 6;
     } else if (isInterior) {
       // 1: 객실 안 (커브에서도 절대 이탈 안 하는 로컬 회전 좌표!)
       const offZ = -6.0;
-      const cx = s.x + Math.sin(s.yaw) * offZ;
-      const cz = z + Math.cos(s.yaw) * offZ;
+      const _if = getSuseoFlare(z);
+      const cx = s.x + nx * _if + Math.sin(s.yaw) * offZ;
+      const cz = z + nz * _if + Math.cos(s.yaw) * offZ;
       camera.position.set(cx, s.y + 2.38 + sy * 0.3, cz);
       const lookZ = 14.0;
-      camera.lookAt(s.x + Math.sin(s.yaw) * lookZ, s.y + 2.22, z + Math.cos(s.yaw) * lookZ);
+      camera.lookAt(s.x + nx * _if + Math.sin(s.yaw) * lookZ, s.y + 2.22, z + nz * _if + Math.cos(s.yaw) * lookZ);
       camera.fov = 70;
     } else {
       // 2: 열차 밖 자유 360° 궤도 카메라 (드래그 회전 + 휠 줌!)
@@ -1213,8 +1216,11 @@ export function createWorld(canvas, profile) {
       const ox = Math.sin(yaw) * Math.cos(pitch) * dist;
       const oy = Math.max(0.7, Math.sin(pitch) * dist + 1.65);
       const oz = Math.cos(yaw) * Math.cos(pitch) * dist;
-      camera.position.set(ts.x + ox, ts.y + oy, targetZ - oz);
-      camera.lookAt(ts.x, ts.y + 1.65, targetZ);
+      const _ef = getSuseoFlare(targetZ);
+      const _tx = ts.x + Math.cos(ts.yaw) * _ef;
+      const _tz = targetZ - Math.sin(ts.yaw) * _ef;
+      camera.position.set(_tx + ox, ts.y + oy, _tz - oz);
+      camera.lookAt(_tx, ts.y + 1.65, _tz);
       camera.fov = 56;
     }
 
