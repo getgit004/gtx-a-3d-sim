@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=72';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=73';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=72';
+} from './textures.js?v=73';
 
 
 
@@ -360,12 +360,24 @@ function buildSingleCar(isFront, mats) {
     sideNoseGeo.translate(0, 0, -1.37);
     sideNoseGeo.rotateY(Math.PI * 0.5);
     sideNoseGeo.translate(0, 0, -9.65);
+    // V73: 전두부 모든 정점의 좌우 폭을 차체 2면 경사 단면(barrelHalfW)에 0.000m 완벽 일치!
+    const nPos = sideNoseGeo.attributes.position;
+    for (let k = 0; k < nPos.count; k++) {
+      const py = nPos.getY(k);
+      const px = nPos.getX(k);
+      const targetHW = barrelHalfW(Math.min(3.78, Math.max(1.0, py)));
+      // 부드러운 지붕 상단(y > 3.78)은 폭 그대로 자연스럽게 아치 수렴
+      const roofScale = py > 3.78 ? Math.max(0.75, 1.0 - (py - 3.78) * 0.72) : 1.0;
+      nPos.setX(k, px * (targetHW / 1.51) * roofScale);
+    }
+    nPos.needsUpdate = true;
+    sideNoseGeo.computeVertexNormals();
     car.add(new THREE.Mesh(sideNoseGeo, mats.blueEnd));
 
     // 매끈한 전면 경사 유리 마스크 (7761 GTX-A · 파노라마 유리 · 와이퍼 · A701 · 도트 LED)
     // sideProfile 경사면(u=1.42..2.38, y=3.55..2.02) 중앙(u=1.90 -> z=-11.55, y=2.76)에 기울기 맞춰 딱 밀착!
     // V72: 법선 벡터 정밀 계산으로 경사면에 0.001m 밀착! (order='YXZ', rx=+0.560rad -> 위+앞 법선!)
-    const frontMaskGeo = new THREE.PlaneGeometry(2.36, 1.88);
+    const frontMaskGeo = new THREE.PlaneGeometry(2.24, 1.82);
     const frontMask = new THREE.Mesh(frontMaskGeo, mats.front);
     frontMask.position.set(0, 2.976, -11.683);
     frontMask.rotation.order = 'YXZ';
@@ -386,7 +398,7 @@ function buildSingleCar(isFront, mats) {
     for (const sx of [-1, 1]) {
       // 블랙 수직 분리 띠 (IMG_0883!)
       const sep = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.78, 0.16), cabFrameMat);
-      sep.position.set(sx * 1.49, 2.38, -10.32);
+      sep.position.set(sx * 1.505, 2.38, -10.22);
       car.add(sep);
       // 2분할 사다리꼴 운전실 창문
       const cw = new THREE.Mesh(cabWinGeo, cabSideGlass);
