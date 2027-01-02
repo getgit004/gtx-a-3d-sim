@@ -46,21 +46,47 @@ export class RailSound {
       wSrc.connect(this.windF).connect(this.windG).connect(this.master);
       wSrc.start();
 
-      // SiC-VVVF 인버터
-      this.vOsc1 = this.ctx.createOscillator();
-      this.vOsc2 = this.ctx.createOscillator();
-      this.vOsc1.type = 'sawtooth';
-      this.vOsc2.type = 'triangle';
-      this.vF = this.ctx.createBiquadFilter();
-      this.vF.type = 'bandpass';
-      this.vF.Q.value = 3.2;
-      this.vG = this.ctx.createGain();
-      this.vG.gain.value = 0;
-      this.vOsc1.connect(this.vF);
-      this.vOsc2.connect(this.vF);
-      this.vF.connect(this.vG).connect(this.master);
-      this.vOsc1.start();
-      this.vOsc2.start();
+      // V42: 도시바(Toshiba) VVVF-Hybrid SiC 인버터 (GTX-A EMU-180 고증!)
+      // 1) 맑은 고주파 SiC 비동기 캐리어 (휘이잉~ 순수 사인파)
+      this.sicCar = this.ctx.createOscillator();
+      this.sicCar.type = 'sine';
+      this.sicSide = this.ctx.createOscillator();
+      this.sicSide.type = 'sine';
+      this.sicG = this.ctx.createGain();
+      this.sicG.gain.value = 0;
+      this.sicSideG = this.ctx.createGain();
+      this.sicSideG.gain.value = 0;
+      this.sicFilter = this.ctx.createBiquadFilter();
+      this.sicFilter.type = 'bandpass';
+      this.sicFilter.frequency.value = 1320;
+      this.sicFilter.Q.value = 1.8;
+      this.sicCar.connect(this.sicG);
+      this.sicSide.connect(this.sicSideG);
+      this.sicG.connect(this.sicFilter);
+      this.sicSideG.connect(this.sicFilter);
+      this.sicFilter.connect(this.master);
+      this.sicCar.start();
+      this.sicSide.start();
+
+      // 2) 부드러운 동기 견인 모터 허밍 (알스톰 GTO 거친 톱니파 완전 제거 -> 순수 사인파+미세 트라이앵글)
+      this.motOsc = this.ctx.createOscillator();
+      this.motOsc.type = 'sine';
+      this.motHarm = this.ctx.createOscillator();
+      this.motHarm.type = 'triangle';
+      this.motFilter = this.ctx.createBiquadFilter();
+      this.motFilter.type = 'lowpass';
+      this.motFilter.frequency.value = 1400;
+      this.motG = this.ctx.createGain();
+      this.motG.gain.value = 0;
+      this.motHarmG = this.ctx.createGain();
+      this.motHarmG.gain.value = 0;
+      this.motOsc.connect(this.motG);
+      this.motHarm.connect(this.motHarmG);
+      this.motG.connect(this.motFilter);
+      this.motHarmG.connect(this.motFilter);
+      this.motFilter.connect(this.master);
+      this.motOsc.start();
+      this.motHarm.start();
 
       // GTX-A 투톤 에어혼
       this.hOsc1 = this.ctx.createOscillator();
@@ -102,15 +128,34 @@ export class RailSound {
     this.windG.gain.setTargetAtTime(wVol, now, 0.08);
     this.windF.frequency.setTargetAtTime(160 + v * 1.9, now, 0.12);
 
-    // SiC-VVVF 다단 인버터 구동음 (현대로템 EMU-180 스타일 3단 상승음!)
-    const freq = v < 18 ? 310 + v * 26 : v < 42 ? 520 + (v - 18) * 14 : v < 85 ? 410 + (v - 42) * 8.5 : 320 + v * 3.1;
-    const active = notch !== 0 && v > 1.0 && v < 190;
-    const effort = notch > 0 ? notch / 4 : Math.abs(notch) / 5;
-    const vVol = active ? Math.min(0.11, 0.028 + effort * 0.072 * Math.max(0.18, 1 - v / 205)) : 0;
-    this.vOsc1.frequency.setTargetAtTime(freq, now, 0.06);
-    this.vOsc2.frequency.setTargetAtTime(freq * 1.498, now, 0.06);
-    this.vF.frequency.setTargetAtTime(freq * 1.8, now, 0.08);
-    this.vG.gain.setTargetAtTime(vVol, now, 0.08);
+    // V42: 도시바 VVVF-Hybrid SiC 구동음
+    // - 0~32km/h: 맑은 고주파 SiC 비동기 캐리어 (1180Hz -> 1420Hz) + 미세 측대파 (+210Hz)
+    // - 26~65km/h: 거친 계단식 GTO 변조 없이 매끄럽게 동기 모터 음색으로 크로스페이드
+    // - 65~198km/h: 저피로 고역 모터 허밍이 터널 바람 아래로 자연스럽게 감쇠
+    // - 회생제동(notch<0): 부드러운 역하강 -> 정차 직전 SiC 캐리어로 깔끔하게 마무리
+    const active = notch !== 0 && v > 0.6 && v < 198;
+    const effort = notch > 0 ? Math.min(1, notch / 4) : Math.min(1, Math.abs(notch) / 4.2);
+
+    // 1) SiC 비동기 캐리어 (저속~중속 초반 선명, 고속에선 부드럽게 페이드)
+    const carFreq = v < 28 ? 1180 + v * 8.6 : 1420 + (v - 28) * 1.6;
+    const sicEnv = v < 26 ? 1.0 : Math.max(0.0, 1.0 - (v - 26) / 36);
+    const sicVol = active ? (0.018 + effort * 0.044) * sicEnv : 0;
+    this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.07);
+    this.sicSide.frequency.setTargetAtTime(carFreq + (notch >= 0 ? 190 + v * 3.8 : 165 + v * 3.4), now, 0.07);
+    this.sicFilter.frequency.setTargetAtTime(carFreq + 120, now, 0.09);
+    this.sicG.gain.setTargetAtTime(sicVol, now, 0.09);
+    this.sicSideG.gain.setTargetAtTime(sicVol * 0.36, now, 0.09);
+
+    // 2) 매끄러운 연속 상승 동기 모터음 (순수 사인파 위주 — GTO 배음 제로!)
+    const motFreq = v < 18 ? 155 + v * 10.5 : 344 + (v - 18) * 5.2;
+    const motFadeIn = Math.min(1.0, v / 14);
+    const motFadeHigh = Math.max(0.24, 1.0 - v / 225);
+    const motVol = active ? (0.016 + effort * 0.052) * motFadeIn * motFadeHigh : 0;
+    this.motOsc.frequency.setTargetAtTime(motFreq, now, 0.08);
+    this.motHarm.frequency.setTargetAtTime(motFreq * 2.0, now, 0.08);
+    this.motFilter.frequency.setTargetAtTime(Math.min(2200, 680 + v * 8.5), now, 0.10);
+    this.motG.gain.setTargetAtTime(motVol, now, 0.09);
+    this.motHarmG.gain.setTargetAtTime(motVol * 0.14, now, 0.09);
 
     // 레일 이음새 덜컹거림
     if (Math.abs(z - this.lastJoint) >= 25) {
