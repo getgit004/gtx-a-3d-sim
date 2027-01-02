@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=40';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=41';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=40';
+} from './textures.js?v=41';
 
 
 
@@ -802,6 +802,36 @@ export function createWorld(canvas, profile) {
         new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.55, emissive: 0x4b5563, emissiveIntensity: 0.45 })
       );
       islCeil.position.set(MID, 5.26, zCenter); stGroup.add(islCeil);
+      // V41: 수서역 중앙 섬식 승강장 앞·뒤 끝단 마감 격벽 + 상단 소핏 마감 + 안전난간 + 출발신호등
+      const endWallMat = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.72, metalness: 0.18 });
+      const endFasciaMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.52, metalness: 0.12 });
+      const railMatEnd = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.80, roughness: 0.25 });
+      for (const endZ of [zCenter + len * 0.5, zCenter - len * 0.5]) {
+        const eTop = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.15, 0.35), endFasciaMat);
+        eTop.position.set(MID, 4.72, endZ);
+        stGroup.add(eTop);
+        const eBot = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.05, 0.28), endWallMat);
+        eBot.position.set(MID, 1.72, endZ);
+        stGroup.add(eBot);
+        for (const ry of [2.52, 2.86]) {
+          const eRail = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.06, 0.06), railMatEnd);
+          eRail.position.set(MID, ry, endZ);
+          stGroup.add(eRail);
+        }
+        for (const px of [MID - 3.98, MID + 3.98]) {
+          const ePost = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.2, 0.32), endWallMat);
+          ePost.position.set(px, 3.16, endZ);
+          stGroup.add(ePost);
+        }
+      }
+      const sigBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.68, 0.24), new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.5 }));
+      sigBox.position.set(MID + 3.95, 3.45, zCenter + len * 0.5 + 0.16);
+      stGroup.add(sigBox);
+      const sigLens = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), new THREE.MeshBasicMaterial({ color: 0x22ff77 }));
+      sigLens.position.set(MID + 3.95, 3.60, zCenter + len * 0.5 + 0.03);
+      sigLens.rotation.y = Math.PI;
+      stGroup.add(sigLens);
+
 
       // 외측 노출 콘크리트 벽면 (양 선로 바깥쪽 마감)
       const outerWallMat = new THREE.MeshStandardMaterial({ map: natmTex, roughness: 0.88, emissive: 0x1e2220, emissiveIntensity: 0.35 });
