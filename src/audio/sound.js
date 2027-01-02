@@ -394,7 +394,7 @@ export class RailSound {
     try {
       this._annAudio.muted = true;
       this._annAudio.volume = 0;
-      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=55';
+      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=56';
       const p = this._annAudio.play();
       if (p && p.then) {
         p.then(() => {
@@ -423,16 +423,16 @@ export class RailSound {
     try { audio.pause(); audio.currentTime = 0; } catch {}
 
     audio.muted = false;
-    audio.volume = 0.18; // 객실에 은은하게 들리는 편안한 음량!
-    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=55`;
-    const enUrl = `./audio/ann_en_${st.id}.mp3?v=55`;
+    audio.volume = 0.11; // 객실에 은은하게 들리는 편안한 음량!
+    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=56`;
+    const enUrl = `./audio/ann_en_${st.id}.mp3?v=56`;
     audio.src = koUrl;
     audio.load();
 
     this._annTimer = setTimeout(() => {
       if (this.muted) return;
       audio.muted = false;
-      audio.volume = 0.18;
+      audio.volume = 0.11;
       audio.onended = () => {
         audio.onended = null;
         if (this.muted) return;
@@ -441,13 +441,13 @@ export class RailSound {
           audio.src = enUrl;
           audio.load();
           audio.muted = false;
-          audio.volume = 0.18;
+          audio.volume = 0.11;
           const pe = audio.play();
           if (pe && pe.catch) pe.catch(() => {});
-        }, 320);
+        }, 520);
       };
       const pk = audio.play();
       if (pk && pk.catch) pk.catch(() => {});
-    }, 680);
+    }, 820);
   }
 }
