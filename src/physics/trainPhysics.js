@@ -1,3 +1,11 @@
+/**
+ * GTX-A EMU-180 물리 시뮬레이션 엔진
+ * - 정출력/정토크 견인 곡선
+ * - 데이비스 주행저항 (공기/구름저항)
+ * - 구배(‰) 중력 가속/감속
+ * - 공기제동통(BC) / 주공기압(MR) 응답 지연
+ * - ATC/ATP 자동 속도 보호
+ */
 export class TrainPhysics {
   constructor(spec) {
     this.spec = spec;
@@ -5,21 +13,19 @@ export class TrainPhysics {
   }
 
   reset() {
-    this.z = 0;
-    this.speed = 0;
-    this.accel = 0;
-    this.latG = 0;
-    this.notch = 0;
-    this.bcBar = 2.8;
-    this.mrBar = 8.8;
+    this.z = 0;            // 현재 진행 거리 (m)
+    this.speed = 0;        // km/h
+    this.accel = 0;        // m/s²
+    this.notch = 0;        // -5(EB), -4~-1(B4~B1), 0(N), 1~4(P1~P4)
+    this.bcBar = 2.8;      // 제동통 압력 (bar)
+    this.mrBar = 8.8;      // 주공기압 (bar)
     this.atcOn = true;
     this.doorsOpen = false;
-    this.reverser = 1;
+    this.reverser = 1; // 1: 전진(F), -1: 후진(R)
     this.overspeedSec = 0;
     this.harshBrakeCount = 0;
     this.elapsedSec = 0;
     this.t = 0;
-    this.prevYaw = 0;
   }
 
   setNotch(val) {
@@ -42,6 +48,7 @@ export class TrainPhysics {
     const maxCap = s.designMaxSpeed || s.maxSpeed;
     const vMs = this.speed / 3.6;
 
+    // 공기제동통 압력 응답 지연
     const targetBC = this.notch < 0 ? (this.notch === -5 ? 4.8 : Math.abs(this.notch) * 0.9) : 0;
     this.bcBar += (targetBC - this.bcBar) * Math.min(1, dt * 4.2);
     this.mrBar = 8.5 + Math.sin(this.t * 0.7) * 0.1 - this.bcBar * 0.035;
@@ -56,16 +63,15 @@ export class TrainPhysics {
       net -= maxB * Math.min(1.0, this.bcBar / 3.4);
     }
 
+    // 주행저항 (Davis)
     if (this.speed > 0.1) {
       net -= (s.dragA + s.dragB * this.speed + s.dragC * this.speed * this.speed) * 0.36;
     }
 
+    // 구배(‰) 중력 영향
     net += -9.81 * Math.sin(sample.pitch) * 0.65;
 
-    const dYaw = (sample.yaw - this.prevYaw) / Math.max(0.016, dt);
-    this.prevYaw = sample.yaw;
-    this.latG = Math.max(-1.8, Math.min(1.8, dYaw * vMs * 0.25));
-
+    // ATC 속도 제한 보호
     const limit = Math.min(s.maxSpeed, sample.limit);
     const over = this.speed > limit + 2;
     if (over) {
@@ -83,6 +89,6 @@ export class TrainPhysics {
     this.speed = nextVms * 3.6;
     this.z = Math.max(0, this.z + nextVms * dt * this.reverser);
 
-    return { limit, over, latG: this.latG };
+    return { limit, over };
   }
 }

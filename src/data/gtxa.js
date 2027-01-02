@@ -1,3 +1,9 @@
+/**
+ * 국가철도공단 공식 철도거리표 기반 GTX-A 노선 데이터 (V4)
+ * Three.js 오른손 좌표계(+Z 전방) 기준:
+ *   +X = 화면 왼쪽,  -X = 화면 오른쪽
+ * 한국 좌측통행: 본선(우리 열차)은 왼쪽(0), 맞은편 상행 열차는 오른쪽(-4.3m)!
+ */
 export const GTX_A_SPEC = {
   id: 'gtx_a',
   name: 'GTX-A',
@@ -15,7 +21,7 @@ export const GTX_A_SPEC = {
   dragB: 0.00032,
   dragC: 0.000018,
   leftHandTraffic: true,
-  oppositeTrackOffset: -4.3
+  oppositeTrackOffset: -4.3 // +Z 전방 기준 -X가 오른쪽 = 진짜 좌측통행!
 };
 
 export const GTX_A_STATIONS = [
@@ -33,6 +39,8 @@ export const GTX_A_STATIONS = [
 ];
 
 export const TRACK_LENGTH = 23350;
+
+// 한강 하저 Shield TBM 구간 (서울역~삼성역)
 export const TBM_ZONES = [{ start: 10850, end: 12350 }];
 
 export const TRACK_SEGMENTS = [

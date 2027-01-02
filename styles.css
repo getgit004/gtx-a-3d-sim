@@ -103,15 +103,31 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 
 .cab-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .cab-overlay.hidden { display: none; }
+.sunblind { position: absolute; top: 0; left: 10%; right: 10%; height: 22px; background: rgba(15, 20, 28, 0.42); border-bottom: 2px solid rgba(255,255,255,0.16); border-radius: 0 0 6px 6px; }
+.wiper-arm { position: absolute; bottom: -8px; left: 48%; width: 4px; height: 42%; background: rgba(18, 22, 28, 0.52); transform-origin: bottom center; transform: rotate(-34deg); border-radius: 3px; }
+
 .cab-pillar-l { position: absolute; top: 0; bottom: 0; left: 0; width: 22px; background: linear-gradient(90deg, rgba(226,232,240,0.22), transparent); transform: skewX(-4deg); transform-origin: top left; }
 .cab-pillar-r { position: absolute; top: 0; bottom: 0; right: 0; width: 22px; background: linear-gradient(270deg, rgba(226,232,240,0.22), transparent); transform: skewX(4deg); transform-origin: top right; }
+.cab-desk { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: linear-gradient(180deg, rgba(64,66,70,0.55), rgba(20,24,30,0.88)); border-top: 2px solid rgba(255,255,255,0.16); display: flex; justify-content: space-between; align-items: center; padding: 0 18px; }
+.cab-mon { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 5px; background: rgba(12,18,28,0.85); border: 1px solid rgba(36,150,223,0.45); font-size: 9px; font-weight: 800; color: #7dd3fc; }
+.cab-mon small { color: #86efac; font-size: 8px; }
+.cab-hood { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: rgba(226,232,240,0.55); }
+
+.wiper-arm { display: none !important; }
 .gauges { grid-template-columns: 112px 1fr !important; padding: 8px 10px !important; gap: 10px !important; }
 .atp-dial { width: 112px; height: 76px; border-radius: 8px; border: 2px solid #2b323d; background: #003580; box-shadow: inset 0 0 12px rgba(0,0,0,0.45); display: block; }
 .gauge-mid { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .air-row { display: flex; gap: 10px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .air-row b { color: #f1f5f9; }
+
+.cab-desk { height: 34px !important; background: linear-gradient(180deg, rgba(58,62,68,0.68), rgba(18,22,28,0.92)) !important; border-top: 2px solid rgba(203,213,225,0.22) !important; }
+.cab-mon.cctv { gap: 5px; }
+.cctv-grid { display: grid; grid-template-columns: 8px 8px; gap: 2px; }
+.cctv-grid i { width: 8px; height: 6px; background: linear-gradient(135deg, #475569, #1e293b); border: 1px solid #94a3b8; display: block; border-radius: 1px; }
+
 .toast { top: calc(var(--safe-t) + 52px) !important; left: auto !important; right: 12px !important; transform: none !important; padding: 7px 12px !important; font-size: 11px !important; max-width: 68% !important; white-space: normal !important; text-align: right !important; border-radius: 10px !important; background: rgba(10, 14, 22, 0.88) !important; }
 
+/* V11: 실사 GTX-A EMU-180 운전실 콘솔 (IMG_0745/0746!) */
 .cab-overlay { pointer-events: none; position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: flex-end; }
 .cab-wiper { position: absolute; bottom: 118px; left: 26%; width: 220px; height: 6px; background: #0f1216; border-radius: 3px; transform-origin: left center; transform: rotate(-142deg); box-shadow: 0 2px 6px rgba(0,0,0,0.65); }
 .cab-wiper::after { content: ''; position: absolute; left: 28px; top: 8px; width: 155px; height: 3px; background: #1e242b; border-radius: 2px; }
@@ -132,38 +148,91 @@ button { font: inherit; color: inherit; border: none; background: none; cursor: 
 .lever-slot { width: 12px; height: 70px; background: #090b0f; border-radius: 6px; position: relative; border: 1px solid #4b5563; }
 .lever-knob { position: absolute; left: -8px; top: 30px; width: 28px; height: 10px; border-radius: 4px; background: linear-gradient(180deg, #9ca3af, #4b5563); border: 1px solid #e5e7eb; transition: top 0.14s ease-out; }
 .cab-lever-box small { font-size: 9px; font-weight: 800; color: #facc15; }
+@media (max-width: 520px) {
+  .cab-desk { height: 96px; grid-template-columns: 0.72fr 0.42fr 2.2fr 0.85fr; gap: 3px; }
+  .cab-pod { height: 82px; padding: 2px; }
+  .cab-wiper { bottom: 92px; width: 150px; }
+  .cab-air { width: 46px; height: 46px; }
+  .lever-slot { height: 50px; }
+}
 
-.comfort-box { position: absolute; top: calc(var(--safe-t) + 46px); right: 8px !important; z-index: 12; width: 108px !important; padding: 6px 8px; border-radius: 10px; background: rgba(9, 13, 22, 0.80); border: 1px solid rgba(148, 163, 184, 0.35); backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); box-sizing: border-box !important; }
+/* V12: 계기판-조작키 겹침 완전 해결! */
+#app { display: flex !important; flex-direction: column !important; height: 100dvh !important; overflow: hidden !important; }
+.viewport { flex: 1 1 auto !important; min-height: 0 !important; position: relative !important; overflow: hidden !important; }
+.console { flex: 0 0 auto !important; position: relative !important; z-index: 20 !important; max-height: 225px !important; padding: 6px 8px calc(6px + var(--safe-b)) !important; }
+.cab-desk { height: 92px !important; padding: 4px 5px !important; }
+.cab-pod { height: 82px !important; }
+.cab-wiper { bottom: 90px !important; }
+@media (max-width: 520px) {
+  .console { max-height: 196px !important; }
+  .cab-desk { height: 78px !important; }
+  .cab-pod { height: 68px !important; }
+  .cab-wiper { bottom: 76px !important; }
+}
+
+/* V12: BVE5 스타일 우측 상단 승객 쾌적도 지수 표! */
+.comfort-box { position: absolute; top: calc(var(--safe-t) + 46px); right: 10px; z-index: 12; width: 112px; padding: 6px 8px; border-radius: 10px; background: rgba(9, 13, 22, 0.80); border: 1px solid rgba(148, 163, 184, 0.35); backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
 .cf-h { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #cbd5e1; margin-bottom: 4px; }
 .cf-h b { font-size: 12px; color: #4ade80; }
-.cf-3d { width: 100%; height: 48px; display: block; margin-bottom: 3px; border-radius: 6px; background: rgba(15,23,42,0.75); }
 .cf-bar { width: 100%; height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; margin-bottom: 3px; }
 .cf-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.2s, background 0.2s; }
 .cf-tag { font-size: 10px; font-weight: 800; color: #4ade80; text-align: right; }
+.toast { top: calc(var(--safe-t) + 106px) !important; }
 
+/* V13: 입체 3D 승객 불쾌감 지수 캔버스 */
+.cf-3d { width: 100%; height: 48px; display: block; margin-bottom: 3px; border-radius: 6px; background: rgba(15,23,42,0.75); }
+.comfort-box { width: 118px !important; }
+.toast { top: calc(var(--safe-t) + 158px) !important; }
+
+/* V13: 세로모드에서 브레이크 버튼 절대 안 밀리게 압축! */
+.console { max-height: 205px !important; overflow: visible !important; }
+.n-list { display: flex !important; flex-direction: column !important; gap: 2px !important; }
+.n-btn { min-height: 18px !important; padding: 2px 4px !important; font-size: 10px !important; }
+
+/* V13: 가로모드(LANDSCAPE) 전용 BVE5 와이드 레이아웃! */
+@media (orientation: landscape) and (max-height: 580px) {
+  #app { flex-direction: row !important; }
+  .viewport { flex: 1 1 auto !important; height: 100dvh !important; }
+  .console { flex: 0 0 265px !important; max-height: 100dvh !important; height: 100dvh !important; overflow-y: auto !important; border-left: 1px solid rgba(148,163,184,0.22) !important; border-top: none !important; padding: 6px !important; }
+  .console-left { gap: 4px !important; }
+  .cab-desk { height: 76px !important; }
+  .cab-pod { height: 66px !important; }
+  .cab-wiper { bottom: 72px !important; width: 160px !important; }
+}
+
+/* V14: 최종 레이아웃 정리 — 세로·가로 모두 조작키/브레이크(B1~EB) 100% 한 화면 노출! */
 #app { display: flex !important; flex-direction: column !important; height: 100dvh !important; width: 100vw !important; overflow: hidden !important; }
 .viewport { flex: 1 1 0 !important; min-height: 0 !important; position: relative !important; overflow: hidden !important; }
-.console { flex: 0 0 auto !important; padding: 6px 10px calc(6px + var(--safe-b)) 6px !important; width: 100% !important; box-sizing: border-box !important; grid-template-columns: minmax(0, 1fr) 68px !important; gap: 6px !important; }
+.console { flex: 0 0 auto !important; max-height: none !important; height: auto !important; padding: 6px 8px calc(6px + var(--safe-b)) !important; grid-template-columns: 1fr 78px !important; gap: 6px !important; }
 .console-left { gap: 4px !important; }
 .gauges { padding: 5px 8px !important; gap: 6px !important; grid-template-columns: 88px 1fr !important; }
 .atp-dial { width: 88px !important; height: 60px !important; }
 .speed-val { font-size: 28px !important; }
 .switches { grid-template-columns: repeat(3, 1fr) !important; gap: 4px !important; }
 .sw { min-height: 30px !important; font-size: 10px !important; border-radius: 7px !important; padding: 2px 3px !important; }
-.ctrl { width: 68px !important; box-sizing: border-box !important; overflow: hidden !important; padding: 4px !important; gap: 2px !important; }
+.ctrl { padding: 4px !important; gap: 2px !important; }
 .n-list { display: flex !important; flex-direction: column !important; gap: 2px !important; }
 .n-btn { min-height: 20px !important; height: 20px !important; font-size: 10px !important; line-height: 1 !important; padding: 0 !important; }
-.cab-desk { height: 74px !important; padding: 3px 4px !important; width: 100% !important; box-sizing: border-box !important; }
+.cab-desk { height: 74px !important; padding: 3px 4px !important; }
 .cab-pod { height: 66px !important; padding: 2px !important; }
 .cab-wiper { bottom: 72px !important; width: 135px !important; }
-.stop-guide { top: calc(var(--safe-t) + 150px) !important; right: 8px !important; left: auto !important; bottom: auto !important; transform: none !important; min-width: 108px !important; width: 108px !important; padding: 6px 8px !important; border-radius: 9px !important; }
-.stop-title { font-size: 9px !important; }
-.stop-dist { font-size: 16px !important; }
-.toast { top: calc(var(--safe-t) + 216px) !important; }
 
+/* 가로모드 (BVE5 스타일 와이드) */
 @media (orientation: landscape) and (max-height: 580px) {
   #app { flex-direction: row !important; }
   .viewport { flex: 1 1 0 !important; height: 100dvh !important; }
   .console { flex: 0 0 250px !important; height: 100dvh !important; grid-template-columns: 1fr 74px !important; overflow-y: auto !important; border-top: none !important; border-left: 2px solid var(--gtx) !important; }
   .n-btn { min-height: 28px !important; height: 28px !important; }
 }
+
+/* V17: 우측 상단 쾌적도 & 하단 노치 오른쪽 2px 잘림 완전 해결! */
+.comfort-box { right: 8px !important; width: 108px !important; box-sizing: border-box !important; }
+.console { padding-left: 6px !important; padding-right: 10px !important; width: 100% !important; box-sizing: border-box !important; grid-template-columns: minmax(0, 1fr) 68px !important; }
+.ctrl { width: 68px !important; box-sizing: border-box !important; overflow: hidden !important; }
+.cab-desk { width: 100% !important; box-sizing: border-box !important; }
+
+/* V20: 정지선 표지를 우측 상단 승객 쾌적도 바로 아래로 이동! */
+.stop-guide { top: calc(var(--safe-t) + 150px) !important; right: 8px !important; left: auto !important; bottom: auto !important; transform: none !important; min-width: 108px !important; width: 108px !important; padding: 6px 8px !important; border-radius: 9px !important; }
+.stop-title { font-size: 9px !important; }
+.stop-dist { font-size: 16px !important; }
+.toast { top: calc(var(--safe-t) + 216px) !important; }
