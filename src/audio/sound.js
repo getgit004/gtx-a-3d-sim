@@ -136,26 +136,33 @@ export class RailSound {
     const active = notch !== 0 && v > 0.6 && v < 198;
     const effort = notch > 0 ? Math.min(1, notch / 4) : Math.min(1, Math.abs(notch) / 4.2);
 
-    // 1) SiC 비동기 캐리어 (저속~중속 초반 선명, 고속에선 부드럽게 페이드)
-    const carFreq = v < 28 ? 1180 + v * 8.6 : 1420 + (v - 28) * 1.6;
-    const sicEnv = v < 26 ? 1.0 : Math.max(0.0, 1.0 - (v - 26) / 36);
-    const sicVol = active ? (0.018 + effort * 0.044) * sicEnv : 0;
+    const isBraking = notch < 0;
+    // 1) SiC 비동기 캐리어 (도시바 특유의 맑고 높은 휘이잉~ — 감속 때도 선명하게 유지!)
+    const carFreq = isBraking
+      ? (v < 34 ? 1240 + v * 6.5 : 1460 + (v - 34) * 1.4)
+      : (v < 28 ? 1180 + v * 8.6 : 1420 + (v - 28) * 1.6);
+    const sicEnv = isBraking
+      ? (v < 45 ? 1.0 : Math.max(0.18, 1.0 - (v - 45) / 65))
+      : (v < 26 ? 1.0 : Math.max(0.0, 1.0 - (v - 26) / 36));
+    const sicVol = active ? (isBraking ? (0.022 + effort * 0.048) : (0.018 + effort * 0.044)) * sicEnv : 0;
     this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.07);
-    this.sicSide.frequency.setTargetAtTime(carFreq + (notch >= 0 ? 190 + v * 3.8 : 165 + v * 3.4), now, 0.07);
-    this.sicFilter.frequency.setTargetAtTime(carFreq + 120, now, 0.09);
+    this.sicSide.frequency.setTargetAtTime(carFreq + (isBraking ? 140 + v * 2.1 : 190 + v * 3.8), now, 0.07);
+    this.sicFilter.frequency.setTargetAtTime(carFreq + 110, now, 0.09);
     this.sicG.gain.setTargetAtTime(sicVol, now, 0.09);
-    this.sicSideG.gain.setTargetAtTime(sicVol * 0.36, now, 0.09);
+    this.sicSideG.gain.setTargetAtTime(sicVol * (isBraking ? 0.22 : 0.36), now, 0.09);
 
-    // 2) 매끄러운 연속 상승 동기 모터음 (순수 사인파 위주 — GTO 배음 제로!)
-    const motFreq = v < 18 ? 155 + v * 10.5 : 344 + (v - 18) * 5.2;
-    const motFadeIn = Math.min(1.0, v / 14);
-    const motFadeHigh = Math.max(0.24, 1.0 - v / 225);
-    const motVol = active ? (0.016 + effort * 0.052) * motFadeIn * motFadeHigh : 0;
+    // 2) 동기 모터 허밍 (감속 시 ABB GTO 같은 저중음 드론 완전 억제! 24km/h 이하에선 깔끔하게 페이드아웃)
+    const motFreq = isBraking
+      ? (v < 24 ? 420 + v * 6.5 : 576 + (v - 24) * 4.4)
+      : (v < 18 ? 195 + v * 10.5 : 384 + (v - 18) * 5.0);
+    const motFadeIn = isBraking ? Math.max(0.0, Math.min(1.0, (v - 10) / 18)) : Math.min(1.0, v / 14);
+    const motFadeHigh = Math.max(0.22, 1.0 - v / 225);
+    const motVol = active ? (isBraking ? (0.008 + effort * 0.024) : (0.016 + effort * 0.048)) * motFadeIn * motFadeHigh : 0;
     this.motOsc.frequency.setTargetAtTime(motFreq, now, 0.08);
     this.motHarm.frequency.setTargetAtTime(motFreq * 2.0, now, 0.08);
-    this.motFilter.frequency.setTargetAtTime(Math.min(2200, 680 + v * 8.5), now, 0.10);
+    this.motFilter.frequency.setTargetAtTime(isBraking ? 1850 : Math.min(2200, 740 + v * 8.5), now, 0.10);
     this.motG.gain.setTargetAtTime(motVol, now, 0.09);
-    this.motHarmG.gain.setTargetAtTime(motVol * 0.14, now, 0.09);
+    this.motHarmG.gain.setTargetAtTime(motVol * (isBraking ? 0.04 : 0.12), now, 0.09);
 
     // 레일 이음새 덜컹거림
     if (Math.abs(z - this.lastJoint) >= 25) {
