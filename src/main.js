@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=47';
-import { TrainPhysics } from './physics/trainPhysics.js?v=47';
-import { RailSound } from './audio/sound.js?v=47';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=47';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=48';
+import { TrainPhysics } from './physics/trainPhysics.js?v=48';
+import { RailSound } from './audio/sound.js?v=48';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=48';
 
 const $ = (id) => document.getElementById(id);
 
@@ -175,17 +175,18 @@ function toggleDoors() {
   }
   const ns = getNextStop();
   if (!physics.doorsOpen) {
-    if (!ns || Math.abs(ns.st.z - physics.z) > 35) {
+    const nearSt = state.stations.find((st, idx) => (st.stop || idx === 0) && Math.abs(st.z - physics.z) <= 35);
+    if (!nearSt) {
       toast('정지선(±35m) 근처에서 열어주세요!', 'warn');
       return;
     }
     physics.doorsOpen = true;
-    state.activeDoorSt = ns.st.id;
+    state.activeDoorSt = nearSt.id;
     sound.playDoor(true);
-    const errCm = Math.round(Math.abs(ns.st.z - physics.z) * 100);
-    state.stopErrorsCm.push(errCm);
+    const errCm = Math.round(Math.abs(nearSt.z - physics.z) * 100);
+    if (ns && ns.st.id === nearSt.id) state.stopErrorsCm.push(errCm);
     const boardCnt = 48 + Math.floor(Math.random() * 64);
-    toast(`${ns.st.name}역 정차 완료 · 오차 ${(errCm / 100).toFixed(2)}m · 승하차 ${boardCnt}명`);
+    toast(`${nearSt.name}역 정차 완료 · 오차 ${(errCm / 100).toFixed(2)}m · 승하차 ${boardCnt}명`);
   } else {
     physics.doorsOpen = false;
     sound.playDoor(false);
@@ -202,6 +203,9 @@ function toggleDoors() {
 
 function finishRun() {
   state.running = false;
+  state.ato = false;
+  const atoBtn = $('btnAto');
+  if (atoBtn) { atoBtn.classList.remove('active'); atoBtn.textContent = 'ATO'; }
   sound.playChime();
   const avgCm = state.stopErrorsCm.length
     ? Math.round(state.stopErrorsCm.reduce((a, b) => a + b, 0) / state.stopErrorsCm.length)
@@ -720,6 +724,7 @@ if (cv) {
     state.extOrbit.pitch = Math.max(-0.08, Math.min(0.85, state.extOrbit.pitch + dy * 0.006));
   });
   window.addEventListener('pointerup', () => { state.extOrbit.dragging = false; });
+  window.addEventListener('pointercancel', () => { state.extOrbit.dragging = false; });
   cv.addEventListener('wheel', (e) => {
     if (state.cameraMode !== 2) return;
     state.extOrbit.dist = Math.max(6.0, Math.min(44, state.extOrbit.dist + e.deltaY * 0.02));
@@ -767,16 +772,28 @@ function populateStationSelects() {
   };
 }
 function warpToStation(stIdx) {
-  const st = GTX_A_STATIONS[stIdx];
+  const st = state.stations[stIdx] || GTX_A_STATIONS[stIdx];
   if (!st) return;
   physics.z = st.z;
   physics.speed = 0;
-  physics.setNotch(-3);
+  physics.sigEb = false;
+  physics.notch = -3;
+  physics.bcBar = 2.7;
   physics.doorsOpen = false;
   state.doorRatio = 0;
   state.activeDoorSt = null;
-  state.nextIdx = Math.min(GTX_A_STATIONS.length - 1, stIdx + 1);
-  for (let i = 0; i < GTX_A_STATIONS.length; i++) GTX_A_STATIONS[i].done = i <= stIdx;
+  state.ato = false;
+  state.atoHoldTimer = 0;
+  state.atoDwell = 0;
+  state.pendX = 0; state.pendZ = 0; state.pendVx = 0; state.pendVz = 0;
+  state.comfort = 100; state.comfortSmooth = 100;
+  const db = $('btnDoor');
+  if (db) { db.classList.remove('active'); db.textContent = '출입문'; }
+  const ab = $('btnAto');
+  if (ab) { ab.classList.remove('active'); ab.textContent = 'ATO'; }
+  state.nextIdx = Math.min(state.stations.length - 1, stIdx + 1);
+  for (let i = 0; i < state.stations.length; i++) state.stations[i].done = i <= stIdx;
+  if (typeof renderNotches === 'function') renderNotches();
   state.oncoming = null;
   state.nextOncTimer = 8;
   renderNotches();

@@ -50,23 +50,16 @@ export class RailSound {
       // 1) 맑은 고주파 SiC 비동기 캐리어 (휘이잉~ 순수 사인파)
       this.sicCar = this.ctx.createOscillator();
       this.sicCar.type = 'sine';
-      this.sicSide = this.ctx.createOscillator();
-      this.sicSide.type = 'sine';
       this.sicG = this.ctx.createGain();
       this.sicG.gain.value = 0;
-      this.sicSideG = this.ctx.createGain();
-      this.sicSideG.gain.value = 0;
       this.sicFilter = this.ctx.createBiquadFilter();
       this.sicFilter.type = 'lowpass';
-      this.sicFilter.frequency.value = 1320;
+      this.sicFilter.frequency.value = 1050;
       this.sicFilter.Q.value = 0.3;
       this.sicCar.connect(this.sicG);
-      this.sicSide.connect(this.sicSideG);
       this.sicG.connect(this.sicFilter);
-      this.sicSideG.connect(this.sicFilter);
       this.sicFilter.connect(this.master);
       this.sicCar.start();
-      this.sicSide.start();
 
       // 2) 부드러운 동기 견인 모터 허밍 (알스톰 GTO 거친 톱니파 완전 제거 -> 순수 사인파+미세 트라이앵글)
       this.motOsc = this.ctx.createOscillator();
@@ -151,7 +144,6 @@ export class RailSound {
     this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.11);
     this.sicFilter.frequency.setTargetAtTime(1050, now, 0.12);
     this.sicG.gain.setTargetAtTime(sicVol, now, 0.10);
-    this.sicSideG.gain.setTargetAtTime(0, now, 0.06); // 두 음 간섭/떨림 완전 제거!
 
     // 2) 흡음 시스템 거친 현대로템 390kW 모터 허밍 (부드러운 로우패스 + 배음 최소화)
     const motFreq = 260 + v * 3.8;

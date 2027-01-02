@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=47';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=48';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=47';
+} from './textures.js?v=48';
 
 
 
@@ -972,7 +972,7 @@ export function createWorld(canvas, profile) {
       cMid.position.set(MID, 2.95, cz);
       stGroup.add(cMid);
     }
-    // V15: 승강장 끝 금속 안전난간 & 출발 적색 신호등 (IMG_0769!)
+    // V15: 승강장 끝 금속 안전난간 & 출발 녹색 진행신호등 (IMG_0769!)
     const railMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.25 });
     for (const rx of [2.5, OPP - 2.5]) {
       const endRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.08), railMat);
