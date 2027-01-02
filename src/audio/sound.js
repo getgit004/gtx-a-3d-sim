@@ -24,7 +24,7 @@ export class RailSound {
     try {
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.45;
+      this.master.gain.value = this.muted ? 0 : 0.38;
       this.master.connect(this.ctx.destination);
 
       // 화이트 노이즈 버퍼
@@ -38,9 +38,9 @@ export class RailSound {
       wSrc.buffer = this.noiseBuf;
       wSrc.loop = true;
       this.windF = this.ctx.createBiquadFilter();
-      this.windF.type = 'bandpass';
-      this.windF.frequency.value = 180;
-      this.windF.Q.value = 0.85;
+      this.windF.type = 'lowpass';
+      this.windF.frequency.value = 140;
+      this.windF.Q.value = 0.35;
       this.windG = this.ctx.createGain();
       this.windG.gain.value = 0;
       wSrc.connect(this.windF).connect(this.windG).connect(this.master);
@@ -59,7 +59,7 @@ export class RailSound {
       this.sicFilter = this.ctx.createBiquadFilter();
       this.sicFilter.type = 'bandpass';
       this.sicFilter.frequency.value = 1320;
-      this.sicFilter.Q.value = 1.8;
+      this.sicFilter.Q.value = 0.75;
       this.sicCar.connect(this.sicG);
       this.sicSide.connect(this.sicSideG);
       this.sicG.connect(this.sicFilter);
@@ -115,7 +115,7 @@ export class RailSound {
 
   setMuted(m) {
     this.muted = !!m;
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.45, this.ctx.currentTime, 0.05);
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.38, this.ctx.currentTime, 0.05);
   }
 
   update(speed, notch, z) {
@@ -123,10 +123,10 @@ export class RailSound {
     const now = this.ctx.currentTime;
     const v = Math.max(0, speed);
 
-    // 터널 공명음
-    const wVol = Math.min(0.40, (v / 180) * (v / 180) * 0.34 + v * 0.0004);
-    this.windG.gain.setTargetAtTime(wVol, now, 0.08);
-    this.windF.frequency.setTargetAtTime(160 + v * 1.9, now, 0.12);
+    // V45: 흡음 객실 느낌의 잔잔한 주행 풍절음 (진공청소기 공명 완전 제거!)
+    const wVol = Math.min(0.13, (v / 180) * (v / 180) * 0.10 + v * 0.00018);
+    this.windG.gain.setTargetAtTime(wVol, now, 0.10);
+    this.windF.frequency.setTargetAtTime(120 + v * 1.5, now, 0.15);
 
     // V42: 도시바 VVVF-Hybrid SiC 구동음
     // - 0~32km/h: 맑은 고주파 SiC 비동기 캐리어 (1180Hz -> 1420Hz) + 미세 측대파 (+210Hz)
@@ -169,7 +169,7 @@ export class RailSound {
     if (Math.abs(z - this.lastJoint) >= 25) {
       this.lastJoint = z;
       if (!this.muted && v > 8) {
-        const vol = Math.min(0.26, (v / 180) * 0.24);
+        const vol = Math.min(0.14, (v / 180) * 0.12);
         [0, 0.075].forEach((off) => {
           const s = this.ctx.createBufferSource();
           s.buffer = this.noiseBuf;
