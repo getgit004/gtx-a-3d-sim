@@ -201,79 +201,102 @@ export function createGtxFrontTexture() {
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  // V27: IMG_0820 페리윙클 블루 전두부 베이스 (차체 옆면 #5c8ec8 와 100% 통일!)
-  g.fillStyle = '#5c8ec8';
+  // V29: 실차(IMG_0831/0832/0833) 블루 차체 색 (#3c88d6)
+  g.fillStyle = '#3c88d6';
   g.fillRect(0, 0, 512, 512);
 
-  // 미세 상하 광택 그라데이션
+  // 상단/하단 입체 광택 그라데이션
   const bg = g.createLinearGradient(0, 0, 0, 512);
-  bg.addColorStop(0, 'rgba(255,255,255,0.20)');
+  bg.addColorStop(0, 'rgba(255,255,255,0.22)');
   bg.addColorStop(0.55, 'rgba(255,255,255,0.0)');
-  bg.addColorStop(1, 'rgba(15,23,42,0.24)');
+  bg.addColorStop(1, 'rgba(15,23,42,0.28)');
   g.fillStyle = bg;
   g.fillRect(0, 0, 512, 512);
 
-  // IMG_0820 아이코닉 유선형 블랙 파노라마 유리창 (둥근 물방울형 실루엣!)
-  g.fillStyle = '#090d14';
+  // IMG_0831/0833 아이코닉 블랙 전면 마스크 (둥근 사다리꼴)
+  g.fillStyle = '#0b0f16';
   g.beginPath();
-  g.moveTo(96, 38);
-  g.quadraticCurveTo(256, 10, 416, 38);
-  g.quadraticCurveTo(458, 180, 424, 344);
-  g.quadraticCurveTo(256, 408, 88, 344);
-  g.quadraticCurveTo(54, 180, 96, 38);
+  g.moveTo(46, 20);
+  g.quadraticCurveTo(256, 6, 466, 20);
+  g.quadraticCurveTo(492, 190, 444, 386);
+  g.quadraticCurveTo(256, 424, 68, 386);
+  g.quadraticCurveTo(20, 190, 46, 20);
   g.closePath();
   g.fill();
 
-  // 전면 유리 상단/측면 반사 하이라이트
-  const glassG = g.createLinearGradient(120, 45, 390, 320);
-  glassG.addColorStop(0, 'rgba(255,255,255,0.34)');
-  glassG.addColorStop(0.32, 'rgba(186,216,245,0.12)');
-  glassG.addColorStop(0.65, 'rgba(10,16,28,0.0)');
-  glassG.addColorStop(1, 'rgba(148,163,184,0.18)');
+  // 상단 블랙 바이저 안 주황색 LED 행선 표시기 (7761 GTX-A!)
+  g.fillStyle = '#290d06';
+  g.beginPath(); g.roundRect(108, 32, 296, 52, 8); g.fill();
+  g.fillStyle = '#ff6a22';
+  g.shadowColor = '#ff5a14';
+  g.shadowBlur = 10;
+  g.font = '800 32px Pretendard, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('7761  GTX A', 256, 59);
+  g.shadowBlur = 0;
+
+  // 넓은 사각 파노라마 전면 유리창 (IMG_0831/0833!)
+  const glassG = g.createLinearGradient(80, 96, 432, 286);
+  glassG.addColorStop(0, '#334155');
+  glassG.addColorStop(0.28, '#1e293b');
+  glassG.addColorStop(0.65, '#0f172a');
+  glassG.addColorStop(1, '#263242');
   g.fillStyle = glassG;
+  g.beginPath(); g.roundRect(74, 96, 364, 194, 12); g.fill();
+  // 유리 상단 실내 조명 반사
+  const refG = g.createLinearGradient(0, 98, 0, 180);
+  refG.addColorStop(0, 'rgba(255,255,255,0.22)');
+  refG.addColorStop(1, 'rgba(255,255,255,0.0)');
+  g.fillStyle = refG;
+  g.beginPath(); g.roundRect(84, 102, 344, 80, 8); g.fill();
+
+  // 실차(IMG_0833) 대각선 싱글 와이퍼!
+  g.strokeStyle = '#0f172a';
+  g.lineWidth = 9;
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(252, 288); g.lineTo(142, 134); g.stroke();
+  g.strokeStyle = '#475569';
+  g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(252, 288); g.lineTo(142, 134); g.stroke();
+
+  // 하단 가로 라이트바 (IMG_0831/0833: 좌우 도트 LED 화이트 전조등 + 안쪽 레드 미등 + 가운데 A701!)
+  g.fillStyle = '#181e28';
   g.beginPath();
-  g.moveTo(114, 52);
-  g.quadraticCurveTo(256, 26, 398, 52);
-  g.quadraticCurveTo(436, 178, 404, 318);
-  g.quadraticCurveTo(256, 368, 108, 318);
-  g.quadraticCurveTo(76, 178, 114, 52);
-  g.closePath();
-  g.fill();
+  g.moveTo(88, 314); g.lineTo(424, 314); g.lineTo(398, 366); g.lineTo(114, 366);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(148,163,184,0.35)';
+  g.lineWidth = 1.5;
+  g.stroke();
 
-  // LED 행선 안내 표시기 (상단 미세 표시)
-  g.fillStyle = 'rgba(226,232,240,0.85)';
-  g.font = '700 18px Pretendard, sans-serif';
-  g.textAlign = 'center';
-  g.fillText('운정중앙 · GTX-A', 256, 98);
-
-  // 하단 가로 슬릿 그릴 + 매립형 듀얼 화이트 LED 전조등 (IMG_0820!)
-  g.fillStyle = '#1e293b';
-  g.beginPath(); g.roundRect(114, 322, 284, 52, 12); g.fill();
-  g.strokeStyle = 'rgba(148,163,184,0.45)';
-  g.lineWidth = 2;
-  for (let sy = 332; sy <= 364; sy += 8) {
-    g.beginPath(); g.moveTo(132, sy); g.lineTo(380, sy); g.stroke();
+  // 좌·우 도트 매트릭스 화이트 전조등
+  for (const bx of [108, 344]) {
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.beginPath(); g.roundRect(bx - 4, 324, 68, 32, 6); g.fill();
+    g.fillStyle = '#ffffff';
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 5; col++) {
+        g.beginPath(); g.arc(bx + 6 + col * 12, 332 + r * 9, 3.6, 0, Math.PI * 2); g.fill();
+      }
+    }
   }
-  for (const lx of [130, 320]) {
-    const lg = g.createRadialGradient(lx + 31, 348, 2, lx + 31, 348, 30);
-    lg.addColorStop(0, '#ffffff');
-    lg.addColorStop(0.5, '#e0f2fe');
-    lg.addColorStop(1, 'rgba(224,242,254,0.0)');
-    g.fillStyle = lg;
-    g.fillRect(lx - 4, 326, 70, 44);
-    g.fillStyle = '#f8fafc';
-    g.beginPath(); g.roundRect(lx, 336, 62, 20, 6); g.fill();
+  // 안쪽 소형 레드 미등 도트 (IMG_0833 디테일!)
+  g.fillStyle = 'rgba(239,68,68,0.68)';
+  for (const rx of [178, 312]) {
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 2; col++) {
+        g.beginPath(); g.arc(rx + col * 10, 332 + r * 9, 2.8, 0, Math.PI * 2); g.fill();
+      }
+    }
   }
+  // 중앙 차호 A701
+  g.fillStyle = '#f8fafc';
+  g.font = '800 32px Pretendard, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('A701', 256, 342);
 
-  // 마젠타 & GTX-A 포인트 엠블럼
-  g.fillStyle = '#e2e8f0';
-  g.font = '800 16px Pretendard, sans-serif';
-  g.textAlign = 'left';
-  g.fillText('GTX-A', 120, 310);
-
-  // 하단 다크 언더범퍼 라인
-  g.fillStyle = '#1e293b';
-  g.fillRect(0, 448, 512, 64);
+  // 하단 다크 언더라인
+  g.fillStyle = '#1f2937';
+  g.fillRect(0, 444, 512, 68);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
