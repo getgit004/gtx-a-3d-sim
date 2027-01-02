@@ -303,7 +303,7 @@ export function createGtxFrontTexture() {
   return tex;
 }
 
-export function createGtxSideTexture() {
+export function createGtxSideTexture(isCabCar = false) {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
@@ -345,7 +345,9 @@ export function createGtxSideTexture() {
 
   // V25: 실차(IMG_0820)처럼 출입문 사이 2개씩 짝지어진 라운드 코너 다크 창문!
   const winPairs = [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
-  for (const [wx, ww] of winPairs) {
+  for (let wi = 0; wi < winPairs.length; wi++) {
+    if (isCabCar && wi === winPairs.length - 1) continue;
+    const [wx, ww] = winPairs[wi];
     g.fillStyle = '#18202c';
     g.beginPath(); g.roundRect(wx, 94, ww, 62, 7); g.fill();
     const wg = g.createLinearGradient(0, 94, 0, 154);

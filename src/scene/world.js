@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=76';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=77';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=76';
+} from './textures.js?v=77';
 
 
 
@@ -270,8 +270,9 @@ function buildSingleCar(isFront, mats) {
     sharpSide.computeVertexNormals();
     return sharpSide;
   };
-  car.add(new THREE.Mesh(makeBarrelSideGeo(1), mats.side));
-  car.add(new THREE.Mesh(makeBarrelSideGeo(-1), mats.side));
+  const sMat = isFront ? mats.sideCab : mats.side;
+  car.add(new THREE.Mesh(makeBarrelSideGeo(1), sMat));
+  car.add(new THREE.Mesh(makeBarrelSideGeo(-1), sMat));
 
   // 차체 내부 바닥/끝단 마개 (배럴 단면과 1:1 일치 -> 속이 비어 보이지 않게!)
   const barrelShape = new THREE.Shape();
@@ -340,10 +341,10 @@ function buildSingleCar(isFront, mats) {
     sideProfile.moveTo(0.0, 0.96);
     sideProfile.lineTo(0.0, 4.02);
     // 완만한 지붕 곡선 -> 둥근 이마 -> 유선형 전면 유리 경사 (IMG_0883!)
-    sideProfile.quadraticCurveTo(0.85, 4.02, 1.42, 3.55);
-    sideProfile.quadraticCurveTo(1.98, 3.05, 2.38, 2.02);
+    sideProfile.quadraticCurveTo(0.58, 4.02, 0.96, 3.55);
+    sideProfile.quadraticCurveTo(1.38, 3.05, 1.66, 2.02);
     // 살짝 불룩한 하단 턱(Nosecone) -> 부드럽게 말려 들어감
-    sideProfile.quadraticCurveTo(2.58, 1.48, 2.34, 1.00);
+    sideProfile.quadraticCurveTo(1.80, 1.48, 1.62, 1.00);
     sideProfile.lineTo(0.0, 0.96);
     sideProfile.closePath();
 
@@ -386,9 +387,9 @@ function buildSingleCar(isFront, mats) {
     const qDer = (a, b, c, t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
     for (let j = 0; j <= fmSegs; j++) {
       const t = j / fmSegs; // 0 = 노즈 경사 시작(1.42, 3.55), 1 = 하단(2.38, 2.02)
-      const uu = qVal(1.42, 1.98, 2.38, t);
+      const uu = qVal(0.96, 1.38, 1.66, t);
       const yy = qVal(3.55, 3.05, 2.02, t);
-      const du = qDer(1.42, 1.98, 2.38, t);
+      const du = qDer(0.96, 1.38, 1.66, t);
       const dy = qDer(3.55, 3.05, 2.02, t);
       const ln = Math.hypot(du, dy) || 1;
       const ny = du / ln;
@@ -427,17 +428,17 @@ function buildSingleCar(isFront, mats) {
     for (const sx of [-1, 1]) {
       // 블랙 수직 분리 띠 (IMG_0883!)
       const sep = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.78, 0.16), cabFrameMat);
-      sep.position.set(sx * 1.505, 2.38, -10.22);
+      sep.position.set(sx * 1.505, 2.38, -10.02);
       car.add(sep);
       // 2분할 사다리꼴 운전실 창문
       const cw = new THREE.Mesh(cabWinGeo, cabSideGlass);
-      cw.position.set(sx * 1.505, 0.02, -10.50);
+      cw.position.set(sx * 1.505, 0.02, -10.12);
       cw.rotation.y = sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
       if (sx < 0) { cw.scale.x = -1; }
       car.add(cw);
       // 창문 아래 아이코닉 마젠타 띠
-      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 1.38), cabMagMat);
-      sm.position.set(sx * 1.515, 2.16, -11.08);
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 1.02), cabMagMat);
+      sm.position.set(sx * 1.515, 2.16, -10.58);
       car.add(sm);
     }
 
@@ -445,8 +446,8 @@ function buildSingleCar(isFront, mats) {
     const skirtProfile = new THREE.Shape();
     skirtProfile.moveTo(0.0, 0.58);
     skirtProfile.lineTo(0.0, 1.00);
-    skirtProfile.lineTo(2.42, 1.00);
-    skirtProfile.quadraticCurveTo(2.38, 0.62, 1.88, 0.58);
+    skirtProfile.lineTo(1.66, 1.00);
+    skirtProfile.quadraticCurveTo(1.62, 0.62, 1.24, 0.58);
     skirtProfile.closePath();
     const darkSkirtGeo = new THREE.ExtrudeGeometry(skirtProfile, { depth: 2.66, bevelEnabled: false, curveSegments: 8 });
     darkSkirtGeo.translate(0, 0, -1.33);
@@ -457,20 +458,20 @@ function buildSingleCar(isFront, mats) {
     // 하단 다크 범퍼 + 블루 C-트림 좌우 고무 범퍼 팟 (IMG_0833!)
     const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.72, metalness: 0.25 });
     const lowerChin = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.38, 0.72), mats.blueEnd);
-    lowerChin.position.set(0, 0.92, -11.86);
+    lowerChin.position.set(0, 0.92, -11.16);
     car.add(lowerChin);
     for (const bx of [-0.98, 0.98]) {
       const podOuter = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.44, 0.42), mats.blueEnd);
-      podOuter.position.set(bx, 0.78, -12.14);
+      podOuter.position.set(bx, 0.78, -11.42);
       car.add(podOuter);
       const podRubber = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.32, 0.14), darkRubberMat);
-      podRubber.position.set(bx, 0.78, -12.34);
+      podRubber.position.set(bx, 0.78, -11.62);
       car.add(podRubber);
     }
 
     // 중앙 밀착식 자동연결기 (IMG_0833 정면 노출!)
     const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.68), mats.dark);
-    coupler.position.set(0, 0.78, -12.38);
+    coupler.position.set(0, 0.78, -11.66);
     car.add(coupler);
 
     // 실제 전조등 포인트 라이트 (터널 앞을 밝힘!)
