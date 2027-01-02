@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=21';
-import { TrainPhysics } from './physics/trainPhysics.js?v=21';
-import { RailSound } from './audio/sound.js?v=21';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=21';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=22';
+import { TrainPhysics } from './physics/trainPhysics.js?v=22';
+import { RailSound } from './audio/sound.js?v=22';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=22';
 
 const $ = (id) => document.getElementById(id);
 
@@ -256,13 +256,13 @@ function updateOncoming(dt) {
     let nearSt = null;
     for (const st of GTX_A_STATIONS) {
       if (st.z === 0 || !st.stop || st.z === oc.lastStoppedZ) continue;
-      const oppStopZ = st.z - 120; // 반대편 4량 전체가 승강장 PSD 한가운데 딱 정렬!
+      const oppStopZ = st.z - 156; // 반대편 4량 전체가 승강장 PSD 한가운데 딱 정렬!
       const d = oc.z - oppStopZ;
       if (d > -2 && d < 320) { nearSt = { st, d }; break; }
     }
     if (nearSt) {
       if (nearSt.d <= 3.0) {
-        oc.z = nearSt.st.z - 120;
+        oc.z = nearSt.st.z - 156;
         oc.speed = 0;
         oc.stopTimer = 10.0; // 정확히 10초 정차!
         oc.lastStoppedZ = nearSt.st.z;

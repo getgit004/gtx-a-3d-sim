@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=21';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=22';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -16,7 +16,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=21';
+} from './textures.js?v=22';
 
 
 
@@ -435,7 +435,7 @@ export function createWorld(canvas, profile) {
     const z = tunnelSteps[k];
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
-    for (const lat of [3.55, OPP - 3.55]) {
+    for (const lat of [4.10, OPP - 4.10]) {
       dummy.position.set(s.x + nx * lat, s.y + 2.45, z + nz * lat);
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(-s.pitch, s.yaw, 0);
@@ -471,7 +471,7 @@ export function createWorld(canvas, profile) {
   const insRibMat = new THREE.MeshStandardMaterial({ color: 0x3f3c3a, roughness: 0.55, metalness: 0.15 });
   const armClampMat = new THREE.MeshStandardMaterial({ color: 0xb8bdc2, roughness: 0.35, metalness: 0.72 });
   const catInsInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 8), insRibMat, tunnelSteps.length * 2);
-  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.65, 0.09, 0.14), armClampMat, tunnelSteps.length * 2);
+  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.09, 0.14), armClampMat, tunnelSteps.length * 2);
   let cii = 0;
   for (let k = 0; k < tunnelSteps.length; k++) {
     const z = tunnelSteps[k];
@@ -831,12 +831,12 @@ export function createWorld(canvas, profile) {
   };
 
   const oncomingCars = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     const car = buildSingleCar(i === 0, trainMats);
     const ob1 = buildGtxBogie(); ob1.position.set(0, 0, 5.8); car.add(ob1);
     const ob2 = buildGtxBogie(); ob2.position.set(0, 0, -5.8); car.add(ob2);
-    if (i === 1 || i === 2) car.add(buildSingleArmPantograph());
-    if (i === 3) {
+    if (i === 1 || i === 5) car.add(buildSingleArmPantograph());
+    if (i === 7) {
       const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
       for (const tx of [-0.92, 0.92]) {
         const tl = new THREE.Mesh(new THREE.CircleGeometry(0.16, 10), tailMat);
@@ -851,34 +851,36 @@ export function createWorld(canvas, profile) {
 
   // V12: 내 열차 4량 외부 편성 (열차 밖 시점 전용!)
   const playerCars = [];
-  const playerDoorMeshes = [];
+  const playerDoorMeshesL = [];
+  const playerDoorMeshesR = [];
   const extDoorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 });
   const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xB83B8E, roughness: 0.35 });
-  for (let i = 0; i < 4; i++) {
+  const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
+  // V22: 진짜 8량 풀편성 (TC1-M1-M2-T1-T2-M3-M4-TC2) + 2D 텍스처 문 좌표와 1px 오차 없이 정렬!
+  const doorCentersZ = [-4.22, 0.36, 4.94];
+  for (let i = 0; i < 8; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
-    // V19: 정차 시 PSD와 함께 실제로 슬라이드 개폐되는 외부 출입문 3짝!
-    // V21: 좌·우 양측 실제 출입문 슬라이드 + 열리면 환한 객실 내부(시트·조명·손잡이 봉) 노출!
-    const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
     for (const sideSgn of [1, -1]) {
-      for (const dz of [-4.6, 0.0, 4.6]) {
-        const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.16), openIntMat);
-        rec.position.set(sideSgn * 1.54, 2.26, dz);
+      for (const dz of doorCentersZ) {
+        const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.16), openIntMat);
+        rec.position.set(sideSgn * 1.535, 2.26, dz);
         rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         pCar.add(rec);
         const dm = new THREE.Group();
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.16, 1.42), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.16, 1.48), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 }));
         dm.add(leaf);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 1.36), doorTrimMat);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 1.40), doorTrimMat);
         bar.position.set(sideSgn * 0.01, 0.96, 0); dm.add(bar);
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.72), extDoorMat);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.86, 0.72), extDoorMat);
         win.position.set(sideSgn * 0.01, 0.18, 0); dm.add(win);
-        dm.position.set(sideSgn * 1.57, 2.26, dz);
+        dm.position.set(sideSgn * 1.56, 2.26, dz);
         dm.userData.baseZ = dz;
         pCar.add(dm);
-        playerDoorMeshes.push(dm);
+        if (sideSgn > 0) playerDoorMeshesL.push(dm);
+        else playerDoorMeshesR.push(dm);
       }
     }
-    if (i === 1 || i === 2) pCar.add(buildSingleArmPantograph());
+    if (i === 1 || i === 5) pCar.add(buildSingleArmPantograph());
     const b1 = buildGtxBogie(); b1.position.set(0, 0, 5.8); pCar.add(b1);
     const b2 = buildGtxBogie(); b2.position.set(0, 0, -5.8); pCar.add(b2);
     pCar.visible = false;
@@ -977,8 +979,12 @@ export function createWorld(canvas, profile) {
   }
 
   function setDoorsOpen(stationId, openRatio) {
-    for (const dm of playerDoorMeshes) {
-      dm.position.z = dm.userData.baseZ + openRatio * 1.18;
+    const isIsland = stationId === 'suseo';
+    for (const dm of playerDoorMeshesL) {
+      dm.position.z = dm.userData.baseZ + (isIsland ? 0 : openRatio * 1.24);
+    }
+    for (const dm of playerDoorMeshesR) {
+      dm.position.z = dm.userData.baseZ + (isIsland ? openRatio * 1.24 : 0);
     }
     const doors = stationDoorGroups[stationId];
     if (!doors) return;
