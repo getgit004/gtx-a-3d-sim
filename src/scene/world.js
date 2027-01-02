@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=77';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=78';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=77';
+} from './textures.js?v=78';
 
 
 
@@ -386,19 +386,21 @@ function buildSingleCar(isFront, mats) {
     const qVal = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
     const qDer = (a, b, c, t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
     for (let j = 0; j <= fmSegs; j++) {
-      const t = j / fmSegs; // 0 = 노즈 경사 시작(1.42, 3.55), 1 = 하단(2.38, 2.02)
-      const uu = qVal(0.96, 1.38, 1.66, t);
-      const yy = qVal(3.55, 3.05, 2.02, t);
-      const du = qDer(0.96, 1.38, 1.66, t);
-      const dy = qDer(3.55, 3.05, 2.02, t);
+      const t = j / fmSegs; // 0 = 지붕 이마(0.92, 3.68), 1 = 블루 U-턱 바로 위(1.76, 1.44)!
+      // Piecewise-safe single smooth quadratic hugging BOTH upper windshield AND lower nosecone belly!
+      const uu = qVal(0.92, 1.56, 1.72, t);
+      const yy = qVal(3.68, 2.72, 1.44, t);
+      const du = qDer(0.92, 1.56, 1.72, t);
+      const dy = qDer(3.68, 2.72, 1.44, t);
       const ln = Math.hypot(du, dy) || 1;
       const ny = du / ln;
       const nz = dy / ln;
-      // bevelSize(0.04m) + 확실한 여유(0.11m) = +0.15m 바깥 법선 -> 12구간 전부 파묻힘 0.000%!
-      const pz = -9.65 - uu + nz * 0.15;
-      const py = yy + ny * 0.15;
-      const taper = 1.0 - Math.max(0, t - 0.55) * 0.20;
-      const hw = Math.min(1.26, barrelHalfW(Math.min(3.78, Math.max(1.0, py))) * 0.86) * taper;
+      // 베벨 표면(0.04m) 바깥으로 +0.16m 확보 -> 상단~하단 12구간 전부 파묻힘 0.000%!
+      const pz = -9.65 - uu + nz * 0.16;
+      const py = yy + ny * 0.16;
+      // IMG_0833 그대로: 양옆 얇은 하늘색 볼만 남기고 상단 92% -> 하단 72%로 매끈한 U-테이퍼!
+      const taper = 1.0 - Math.max(0, t - 0.45) * 0.34;
+      const hw = Math.min(1.32, barrelHalfW(Math.min(3.78, Math.max(1.0, py))) * 0.91) * taper;
       const v = 1.0 - t;
       fmPos.push(hw, py, pz, -hw, py, pz);
       fmUv.push(0, v, 1, v);
