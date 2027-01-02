@@ -57,9 +57,9 @@ export class RailSound {
       this.sicSideG = this.ctx.createGain();
       this.sicSideG.gain.value = 0;
       this.sicFilter = this.ctx.createBiquadFilter();
-      this.sicFilter.type = 'bandpass';
+      this.sicFilter.type = 'lowpass';
       this.sicFilter.frequency.value = 1320;
-      this.sicFilter.Q.value = 0.75;
+      this.sicFilter.Q.value = 0.3;
       this.sicCar.connect(this.sicG);
       this.sicSide.connect(this.sicSideG);
       this.sicG.connect(this.sicFilter);
@@ -124,7 +124,7 @@ export class RailSound {
     const v = Math.max(0, speed);
 
     // V46: 진공청소기 웅~ 소리 완전 제거 -> 조용한 흡음 객실 수준(최대 0.028, 고정 필터)
-    const wVol = v > 5 ? Math.min(0.028, (v / 180) * (v / 180) * 0.024) : 0;
+    const wVol = v > 12 ? Math.min(0.012, (v / 180) * (v / 180) * 0.010) : 0;
     this.windG.gain.setTargetAtTime(wVol, now, 0.15);
     this.windF.frequency.setTargetAtTime(220, now, 0.25);
 
@@ -140,15 +140,16 @@ export class RailSound {
     // V44: 단일 클린 SiC 캐리어 (두 음 간섭/떨림 제거!) + 390kW 흡음 처리된 모터 허밍
     // - 가속/감속 모두 sicSide(간섭 원인) OFF -> 깔끔하고 유리 같은 단일 고주파 SiC 톤
     // - 감속 시 1,300Hz대 캐리어가 일정하고 차분하게 감쇠 -> ABB GTO 느낌 제로!
+    // V47: 귀 찌르는 1.3~1.5kHz 고주파 컷! 부드럽고 편안한 680~940Hz 따뜻한 SiC 톤 + 제로 공명 로우패스
     const carFreq = isBraking
-      ? 1280 + Math.min(140, v * 2.2)
-      : (v < 30 ? 1160 + v * 7.8 : 1394 + Math.min(160, (v - 30) * 1.4));
+      ? 690 + Math.min(110, v * 1.6)
+      : (v < 32 ? 660 + v * 5.2 : 826 + Math.min(120, (v - 32) * 1.1));
     const sicEnv = isBraking
-      ? (v < 55 ? 0.88 : Math.max(0.14, 0.88 - (v - 55) / 85))
-      : (v < 32 ? 0.92 : Math.max(0.08, 0.92 - (v - 32) / 52));
-    const sicVol = active ? (0.014 + effort * 0.030) * sicEnv : 0;
-    this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.09);
-    this.sicFilter.frequency.setTargetAtTime(carFreq, now, 0.10);
+      ? (v < 55 ? 0.72 : Math.max(0.10, 0.72 - (v - 55) / 85))
+      : (v < 32 ? 0.78 : Math.max(0.06, 0.78 - (v - 32) / 55));
+    const sicVol = active ? (0.006 + effort * 0.012) * sicEnv : 0;
+    this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.11);
+    this.sicFilter.frequency.setTargetAtTime(1050, now, 0.12);
     this.sicG.gain.setTargetAtTime(sicVol, now, 0.10);
     this.sicSideG.gain.setTargetAtTime(0, now, 0.06); // 두 음 간섭/떨림 완전 제거!
 

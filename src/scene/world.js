@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=46';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=47';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=46';
+} from './textures.js?v=47';
 
 
 
@@ -982,7 +982,7 @@ export function createWorld(canvas, profile) {
     const depSig = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.28), new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.6 }));
     depSig.position.set(2.1, 3.05, 41.2);
     stGroup.add(depSig);
-    const depLens = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    const depLens = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), new THREE.MeshBasicMaterial({ color: 0x22ff77 }));
     depLens.position.set(2.1, 3.05, 41.05);
     depLens.rotation.y = Math.PI;
     stGroup.add(depLens);
