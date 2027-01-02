@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=27';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=28';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -16,7 +16,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=27';
+} from './textures.js?v=28';
 
 
 
@@ -269,10 +269,7 @@ function buildSingleCar(isFront, mats) {
       car.add(cheek);
     }
 
-    // 하부 회색 범퍼 스커트 + 중앙 밀착식 자동연결기
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.56, 1.25), mats.dark);
-    skirt.position.set(0, 0.68, -10.45);
-    car.add(skirt);
+    // 중앙 밀착식 자동연결기
 
     const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.72), mats.dark);
     coupler.position.set(0, 0.76, -11.35);
