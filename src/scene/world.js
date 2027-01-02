@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=75';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=76';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=75';
+} from './textures.js?v=76';
 
 
 
@@ -338,9 +338,9 @@ function buildSingleCar(isFront, mats) {
     // Side-profile in (u = forward distance from -9.65m, v = height y) extruded symmetrically across car width!
     const sideProfile = new THREE.Shape();
     sideProfile.moveTo(0.0, 0.96);
-    sideProfile.lineTo(0.0, 3.96);
+    sideProfile.lineTo(0.0, 4.02);
     // 완만한 지붕 곡선 -> 둥근 이마 -> 유선형 전면 유리 경사 (IMG_0883!)
-    sideProfile.quadraticCurveTo(0.85, 3.96, 1.42, 3.55);
+    sideProfile.quadraticCurveTo(0.85, 4.02, 1.42, 3.55);
     sideProfile.quadraticCurveTo(1.98, 3.05, 2.38, 2.02);
     // 살짝 불룩한 하단 턱(Nosecone) -> 부드럽게 말려 들어감
     sideProfile.quadraticCurveTo(2.58, 1.48, 2.34, 1.00);
@@ -385,19 +385,19 @@ function buildSingleCar(isFront, mats) {
     const qVal = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
     const qDer = (a, b, c, t) => 2 * (1 - t) * (b - a) + 2 * t * (c - b);
     for (let j = 0; j <= fmSegs; j++) {
-      const t = j / fmSegs; // 0 = 지붕 이마(y=3.86), 1 = 블루 턱 U-밴드 바로 위(y=1.42)
-      const uu = qVal(1.06, 1.94, 2.46, t);
-      const yy = qVal(3.86, 3.12, 1.42, t);
-      const du = qDer(1.06, 1.94, 2.46, t);
-      const dy = qDer(3.86, 3.12, 1.42, t);
+      const t = j / fmSegs; // 0 = 노즈 경사 시작(1.42, 3.55), 1 = 하단(2.38, 2.02)
+      const uu = qVal(1.42, 1.98, 2.38, t);
+      const yy = qVal(3.55, 3.05, 2.02, t);
+      const du = qDer(1.42, 1.98, 2.38, t);
+      const dy = qDer(3.55, 3.05, 2.02, t);
       const ln = Math.hypot(du, dy) || 1;
       const ny = du / ln;
       const nz = dy / ln;
-      const pz = -9.65 - uu + nz * 0.085;
-      const py = yy + ny * 0.085;
-      // IMG_0742 / IMG_0833 그대로: 양옆 얇은 하늘색 볼따구만 남기고 90% 꽉 차게! 하단은 살짝 좁아지는 V-테이퍼!
-      const taper = 1.0 - Math.max(0, t - 0.55) * 0.24;
-      const hw = Math.min(1.32, barrelHalfW(Math.min(3.78, Math.max(1.0, py))) * 0.90) * taper;
+      // bevelSize(0.04m) + 확실한 여유(0.11m) = +0.15m 바깥 법선 -> 12구간 전부 파묻힘 0.000%!
+      const pz = -9.65 - uu + nz * 0.15;
+      const py = yy + ny * 0.15;
+      const taper = 1.0 - Math.max(0, t - 0.55) * 0.20;
+      const hw = Math.min(1.26, barrelHalfW(Math.min(3.78, Math.max(1.0, py))) * 0.86) * taper;
       const v = 1.0 - t;
       fmPos.push(hw, py, pz, -hw, py, pz);
       fmUv.push(0, v, 1, v);
