@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=66';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=67';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=66';
+} from './textures.js?v=67';
 
 
 
@@ -231,32 +231,33 @@ function buildSingleCar(isFront, mats) {
   const car = new THREE.Group();
   car.rotation.order = 'YXZ';
 
-  // V66: 실차(IMG_0875) & 손그림 단면(IMG_0878) 기반 유선형 배럴(Tumblehome) 차체!
-  // y=1.00(±1.40) -> 허리 y=2.05(±1.55) -> 상단 y=3.78(±1.38) 부드러운 곡선 단면!
+  // V67: 실차 & IMG_0880 손그림 그대로 — 허리(y=2.05m)에서 꺾이는 샤프한 2면 각진 경사 단면!
+  // 하부 y=1.00(±1.42m) --직선 경사--> 허리 y=2.05(±1.55m) --직선 경사--> 상단 y=3.78(±1.39m)
   const barrelHalfW = (y) => {
-    const t = Math.max(0, Math.min(1, (y - 1.0) / 2.78));
-    // 하부 살짝 좁고(1.40) -> 허리 넓고(1.555) -> 상부 부드럽게 좁아짐(1.38)
-    return 1.39 + Math.sin(Math.pow(t, 0.85) * Math.PI) * 0.165;
+    if (y <= 2.05) {
+      const t = Math.max(0, (y - 1.0) / 1.05);
+      return 1.42 + t * 0.13;
+    }
+    const t = Math.min(1, (y - 2.05) / 1.73);
+    return 1.55 - t * 0.16;
   };
 
   // 좌(+X)·우(-X) 곡면 배럴 측면 패널 (UV 100% 보존 -> 창문/하프톤 왜곡 제로!)
   const makeBarrelSideGeo = (sideSgn) => {
-    const ySegs = 10;
+    const yLevels = [1.0, 2.05, 3.78];
     const zHalf = 9.65;
     const pos = [];
     const uv = [];
     const idx = [];
-    for (let j = 0; j <= ySegs; j++) {
-      const v = j / ySegs;
-      const y = 1.0 + v * 2.78;
+    for (let j = 0; j < yLevels.length; j++) {
+      const y = yLevels[j];
+      const v = (y - 1.0) / 2.78;
       const x = sideSgn * barrelHalfW(y);
-      // z=-9.65 -> z=+9.65
       pos.push(x, y, -zHalf, x, y, zHalf);
-      // BoxGeometry와 동일한 U 방향 유지 (+X: u=1 at -Z, u=0 at +Z / -X: u=0 at -Z, u=1 at +Z)
       if (sideSgn > 0) { uv.push(1, v, 0, v); }
       else { uv.push(0, v, 1, v); }
     }
-    for (let j = 0; j < ySegs; j++) {
+    for (let j = 0; j < yLevels.length - 1; j++) {
       const a = j * 2, b = a + 1, c = a + 2, d = a + 3;
       if (sideSgn > 0) { idx.push(a, c, b, b, c, d); }
       else { idx.push(a, b, c, b, d, c); }
@@ -273,16 +274,12 @@ function buildSingleCar(isFront, mats) {
 
   // 차체 내부 바닥/끝단 마개 (배럴 단면과 1:1 일치 -> 속이 비어 보이지 않게!)
   const barrelShape = new THREE.Shape();
-  barrelShape.moveTo(-barrelHalfW(1.0), 1.0);
-  for (let i = 0; i <= 10; i++) {
-    const yy = 1.0 + (i / 10) * 2.78;
-    barrelShape.lineTo(barrelHalfW(yy), yy);
-  }
-  barrelShape.quadraticCurveTo(0, 4.04, -barrelHalfW(3.78), 3.78);
-  for (let i = 9; i >= 0; i--) {
-    const yy = 1.0 + (i / 10) * 2.78;
-    barrelShape.lineTo(-barrelHalfW(yy), yy);
-  }
+  barrelShape.moveTo(-1.42, 1.0);
+  barrelShape.lineTo(1.42, 1.0);
+  barrelShape.lineTo(1.55, 2.05);
+  barrelShape.lineTo(1.39, 3.78);
+  barrelShape.quadraticCurveTo(0, 4.04, -1.39, 3.78);
+  barrelShape.lineTo(-1.55, 2.05);
   barrelShape.closePath();
   const capGeo = new THREE.ShapeGeometry(barrelShape);
   const backCap = new THREE.Mesh(capGeo, mats.blueEnd);
@@ -337,8 +334,8 @@ function buildSingleCar(isFront, mats) {
 
   if (isFront) {
     // V66: 배럴 차체(±1.39~1.555m)와 매끈하게 이어지는 블루 전두부 칼라 + 일체형 유선형 노즈 (흰 이마 단차 제거!)
-    const collarGeo = new THREE.ExtrudeGeometry(barrelShape, { depth: 0.72, bevelEnabled: false, curveSegments: 10 });
-    collarGeo.translate(0, 0, -10.35);
+    const collarGeo = new THREE.ExtrudeGeometry(barrelShape, { depth: 0.62, bevelEnabled: false, curveSegments: 10 });
+    collarGeo.translate(0, 0, -10.27);
     car.add(new THREE.Mesh(collarGeo, mats.blueEnd));
 
     const cabNose = new THREE.Mesh(
@@ -1183,8 +1180,39 @@ export function createWorld(canvas, profile) {
   };
 
   // V57: 교행열차 & 내 열차 공용 3D GTX-A 출입문 재질/좌표
+  // V67: 차체와 똑같이 허리(y=2.05m)에서 꺾여 밀착되는 단개형 경사 플러그 도어 지오메트리!
+  const buildAngledDoorGeo = (sideSgn) => {
+    const yD = [1.02, 2.05, 3.24];
+    const zH = 0.74;
+    const xOff = 0.024;
+    const pos = [];
+    const uv = [];
+    const idx = [];
+    for (let j = 0; j < yD.length; j++) {
+      const y = yD[j];
+      const v = (y - 1.02) / (3.24 - 1.02);
+      const hw = (y <= 2.05) ? (1.42 + ((y - 1.0) / 1.05) * 0.13) : (1.55 - ((y - 2.05) / 1.73) * 0.16);
+      const x = sideSgn * (hw + xOff);
+      pos.push(x, y, -zH, x, y, zH);
+      if (sideSgn > 0) { uv.push(1, v, 0, v); }
+      else { uv.push(0, v, 1, v); }
+    }
+    for (let j = 0; j < yD.length - 1; j++) {
+      const a = j * 2, b = a + 1, c = a + 2, d = a + 3;
+      if (sideSgn > 0) { idx.push(a, c, b, b, c, d); }
+      else { idx.push(a, b, c, b, d, c); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const angledDoorGeoR = buildAngledDoorGeo(1);
+  const angledDoorGeoL = buildAngledDoorGeo(-1);
   const doorTex = createGtxDoorLeafTexture();
-  const doorLeafMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.28, metalness: 0.16, emissive: 0x1c242e, emissiveIntensity: 0.32 });
+  const doorLeafMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.28, metalness: 0.16, emissive: 0x1c242e, emissiveIntensity: 0.32, side: THREE.DoubleSide });
   const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
   const doorCentersZ = [-4.825, 0.0, 4.825];
 
@@ -1194,8 +1222,8 @@ export function createWorld(canvas, profile) {
     // V57: 교행열차 8량 양옆에도 실제 3D GTX-A 출입문 3짝씩 장착!
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
-        const dm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 2.24, 1.48), doorLeafMat);
-        dm.position.set(sideSgn * 1.545, 2.12, dz);
+        const dm = new THREE.Mesh(sideSgn > 0 ? angledDoorGeoR : angledDoorGeoL, doorLeafMat);
+        dm.position.set(0, 0, dz);
         car.add(dm);
       }
     }
@@ -1227,8 +1255,8 @@ export function createWorld(canvas, profile) {
         rec.position.set(sideSgn * 1.525, 2.12, dz);
         rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         pCar.add(rec);
-        const dm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 2.24, 1.48), doorLeafMat);
-        dm.position.set(sideSgn * 1.545, 2.12, dz);
+        const dm = new THREE.Mesh(sideSgn > 0 ? angledDoorGeoR : angledDoorGeoL, doorLeafMat);
+        dm.position.set(0, 0, dz);
         dm.userData.baseZ = dz;
         pCar.add(dm);
         // V27: playerCar는 Y축 180도 회전(rotation.y = Math.PI)이므로 로컬 -X가 화면 왼쪽(상대식), +X가 오른쪽(수서 섬식)!
