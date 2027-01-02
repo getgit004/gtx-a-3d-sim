@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=35';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=36';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=35';
+} from './textures.js?v=36';
 
 
 
@@ -427,6 +427,7 @@ export function createWorld(canvas, profile) {
   // 3. 전차선 고증 분리 (V35):
   //    운정중앙~수서(0~14600m): R-BAR 강체전차선 (알루미늄 빔 1줄 — 중복 Z-파이팅 제거!)
   //    수서~동탄(14600~종점): 수서평택고속선 공용 가공전차선 (전차선 + 조가선 + 드로퍼!)
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x64707d, metalness: 0.72, roughness: 0.35 });
   const catBeamMat = new THREE.MeshStandardMaterial({ color: 0xa4acb6, metalness: 0.78, roughness: 0.24, side: THREE.DoubleSide, emissive: 0x222830, emissiveIntensity: 0.28 });
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.058, 5.18, 0, 4.0, 1, 0, 14600), catBeamMat));
   scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.058, 5.18, OPP, 4.0, -1, 0, 14600), catBeamMat));
