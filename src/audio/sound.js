@@ -123,10 +123,10 @@ export class RailSound {
     const now = this.ctx.currentTime;
     const v = Math.max(0, speed);
 
-    // V45: 흡음 객실 느낌의 잔잔한 주행 풍절음 (진공청소기 공명 완전 제거!)
-    const wVol = Math.min(0.13, (v / 180) * (v / 180) * 0.10 + v * 0.00018);
-    this.windG.gain.setTargetAtTime(wVol, now, 0.10);
-    this.windF.frequency.setTargetAtTime(120 + v * 1.5, now, 0.15);
+    // V46: 진공청소기 웅~ 소리 완전 제거 -> 조용한 흡음 객실 수준(최대 0.028, 고정 필터)
+    const wVol = v > 5 ? Math.min(0.028, (v / 180) * (v / 180) * 0.024) : 0;
+    this.windG.gain.setTargetAtTime(wVol, now, 0.15);
+    this.windF.frequency.setTargetAtTime(220, now, 0.25);
 
     // V42: 도시바 VVVF-Hybrid SiC 구동음
     // - 0~32km/h: 맑은 고주파 SiC 비동기 캐리어 (1180Hz -> 1420Hz) + 미세 측대파 (+210Hz)
@@ -157,7 +157,7 @@ export class RailSound {
     const motFadeIn = Math.min(1.0, v / 18);
     const motFadeHigh = Math.max(0.20, 1.0 - v / 230);
     const motVol = active
-      ? (isBraking ? (0.004 + effort * 0.014) : (0.012 + effort * 0.030)) * motFadeIn * motFadeHigh
+      ? (isBraking ? (0.002 + effort * 0.007) : (0.006 + effort * 0.016)) * motFadeIn * motFadeHigh
       : 0;
     this.motOsc.frequency.setTargetAtTime(motFreq, now, 0.09);
     this.motHarm.frequency.setTargetAtTime(motFreq * 2.0, now, 0.09);
@@ -165,24 +165,31 @@ export class RailSound {
     this.motG.gain.setTargetAtTime(motVol, now, 0.10);
     this.motHarmG.gain.setTargetAtTime(motVol * 0.05, now, 0.10);
 
-    // 레일 이음새 덜컹거림
-    if (Math.abs(z - this.lastJoint) >= 25) {
-      this.lastJoint = z;
-      if (!this.muted && v > 8) {
-        const vol = Math.min(0.14, (v / 180) * 0.12);
-        [0, 0.075].forEach((off) => {
-          const s = this.ctx.createBufferSource();
-          s.buffer = this.noiseBuf;
+    // V46: GTX-A 장대레일(CWR) 고증 — 본선 25m 이음새 '쿠쿵-쿠쿵' 완전 삭제!
+    // 수서역 등 역 분기기(진출·진입) 통과 시에만 1회 가볍게 울림
+    this._turnoutZ = this._turnoutZ ?? [14260, 14450, 14640, 14830, 10020, 10180, 22920];
+    this._lastTurnout = this._lastTurnout ?? -999;
+    if (!this.muted && v > 10) {
+      const hitIdx = this._turnoutZ.findIndex((tz) => Math.abs(z - tz) < 8);
+      if (hitIdx >= 0 && hitIdx !== this._lastTurnout) {
+        this._lastTurnout = hitIdx;
+        const vol = Math.min(0.11, (v / 180) * 0.09 + 0.025);
+        [0, 0.11].forEach((off) => {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
           const f = this.ctx.createBiquadFilter();
           f.type = 'lowpass';
-          f.frequency.value = 520;
+          f.frequency.value = 460;
           const g = this.ctx.createGain();
           g.gain.setValueAtTime(vol, now + off);
-          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.055);
-          s.connect(f).connect(g).connect(this.master);
-          s.start(now + off);
-          s.stop(now + off + 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.05);
+          src.connect(f).connect(g).connect(this.master);
+          src.start(now + off);
+          src.stop(now + off + 0.06);
         });
+      } else if (hitIdx < 0 && this._lastTurnout >= 0) {
+        const prevTz = this._turnoutZ[this._lastTurnout];
+        if (Math.abs(z - prevTz) > 30) this._lastTurnout = -999;
       }
     }
   }
