@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=69';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=70';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=69';
+} from './textures.js?v=70';
 
 
 
@@ -359,23 +359,23 @@ function buildSingleCar(isFront, mats) {
     noseBodyGeo.translate(0, 0, zBack - 1.05);
     car.add(new THREE.Mesh(noseBodyGeo, mats.blueEnd));
 
-    // 매끈한 경사 전면 유리 마스크 (7761 GTX-A · A701 · 도트 LED) — 전두부 앞면에 딱 밀착!
-    const frontMaskGeo = new THREE.PlaneGeometry(2.58, 2.66);
+    // V70: 전면 유리 마스크(7761 GTX-A · 파노라마 유리 · A701 · 도트 LED) 100% 전면 노출!
+    const frontMaskGeo = new THREE.PlaneGeometry(2.68, 2.68);
     const frontMask = new THREE.Mesh(frontMaskGeo, mats.front);
-    frontMask.position.set(0, 2.40, zFront - 0.00);
-    frontMask.rotation.set(0.14, Math.PI, 0);
+    frontMask.position.set(0, 2.40, zFront - 0.03);
+    frontMask.rotation.set(0, Math.PI, 0);
     car.add(frontMask);
 
-    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (유선형 노즈 측면에 딱 밀착!)
+    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (베벨 바깥 ±1.56m 명확 노출!)
     const cabSideGlass = new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.18, metalness: 0.4 });
     const cabMagMat = new THREE.MeshBasicMaterial({ color: 0xB83B8E });
     for (const sx of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.72), cabSideGlass);
-      sw.position.set(sx * 1.515, 2.50, -10.16);
+      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.74), cabSideGlass);
+      sw.position.set(sx * 1.558, 2.50, -10.18);
       sw.rotation.y = sx * Math.PI * 0.5;
       car.add(sw);
-      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.11), cabMagMat);
-      sm.position.set(sx * 1.522, 2.04, -10.16);
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.11), cabMagMat);
+      sm.position.set(sx * 1.565, 2.05, -10.18);
       sm.rotation.y = sx * Math.PI * 0.5;
       car.add(sm);
     }
