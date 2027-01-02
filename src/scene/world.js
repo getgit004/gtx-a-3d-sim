@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=79';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=80';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=79';
+} from './textures.js?v=80';
 
 
 
@@ -420,29 +420,37 @@ function buildSingleCar(isFront, mats) {
     const cabSideGlass = new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.16, metalness: 0.45 });
     const cabFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.4 });
     const cabMagMat = new THREE.MeshBasicMaterial({ color: 0xC8308F });
+    // V80: IMG_0758 정방향 사다리꼴 운전실 창 (앞쪽 -Z 빗변이 전면 유리 경사 따라 매끈하게 기울어짐!)
     const cabBandShape = new THREE.Shape();
-    cabBandShape.moveTo(0.0, 2.22);
-    cabBandShape.lineTo(1.22, 2.22);
-    cabBandShape.lineTo(1.22, 2.98);
-    cabBandShape.quadraticCurveTo(0.55, 2.98, 0.25, 2.75);
-    cabBandShape.lineTo(0.0, 2.22);
+    cabBandShape.moveTo(0.0, 2.22);      // 뒤쪽 하단 (검은 분리 띠 쪽)
+    cabBandShape.lineTo(1.06, 2.22);     // 앞쪽 하단 (노즈 끝 쪽)
+    cabBandShape.quadraticCurveTo(0.86, 2.76, 0.58, 2.94); // 앞쪽 빗변 (전면 유리창과 평행!)
+    cabBandShape.lineTo(0.0, 2.96);      // 뒤쪽 상단 (직각 모서리)
+    cabBandShape.closePath();
     const cabWinGeo = new THREE.ShapeGeometry(cabBandShape);
     for (const sx of [-1, 1]) {
-      // 블랙 수직 분리 띠 (IMG_0883!)
-      const sep = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.78, 0.16), cabFrameMat);
-      sep.position.set(sx * 1.505, 2.38, -10.02);
+      // 블랙 수직 분리 띠 (IMG_0758!)
+      const sep = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.86, 0.14), cabFrameMat);
+      sep.position.set(sx * 1.508, 2.40, -10.02);
       car.add(sep);
-      // 2분할 사다리꼴 운전실 창문
+      // 2분할 사다리꼴 운전실 창문 (+X 회전 +PI/2 -> local +X가 -Z 앞을 향함! / -X는 scale.x=-1로 동일하게 -Z 앞을 향함!)
       const cw = new THREE.Mesh(cabWinGeo, cabSideGlass);
-      cw.position.set(sx * 1.505, 0.02, -10.12);
+      cw.position.set(sx * 1.512, 0.02, -10.08);
       cw.rotation.y = sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
       if (sx < 0) { cw.scale.x = -1; }
       car.add(cw);
-      // 창문 아래 아이코닉 마젠타 띠
-      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 1.02), cabMagMat);
-      sm.position.set(sx * 1.515, 2.16, -10.58);
+      // 창문 아래 아이코닉 마젠타 띠 (창문 폭과 1:1!)
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.12, 1.12), cabMagMat);
+      sm.position.set(sx * 1.518, 2.15, -10.62);
       car.add(sm);
     }
+
+    // V80: 선두차 지붕 앞단(z=-9.65..-6.2) 블루 연장 -> 검은 분리선에서 흰 지붕 줄 끊김 완전 제거!
+    const roofCabGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 3.45, bevelEnabled: false, curveSegments: 12 });
+    roofCabGeo.translate(0, 0, -9.66);
+    const roofCabMesh = new THREE.Mesh(roofCabGeo, mats.blueEnd);
+    roofCabMesh.position.y = 0.012;
+    car.add(roofCabMesh);
 
     // 하단 다크 그라파이트 곡면 스커트 (IMG_0883!)
     const skirtProfile = new THREE.Shape();
@@ -1271,7 +1279,7 @@ export function createWorld(canvas, profile) {
     front: new THREE.MeshStandardMaterial({ map: createGtxFrontTexture('A019'), metalness: 0.22, roughness: 0.32, emissive: 0x162432, emissiveIntensity: 0.45 }),
     side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(false), metalness: 0.18, roughness: 0.34, emissive: 0x222933, emissiveIntensity: 0.42 }),
     sideCab: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(true), metalness: 0.18, roughness: 0.34, emissive: 0x222933, emissiveIntensity: 0.42 }),
-    blueEnd: new THREE.MeshStandardMaterial({ color: 0x3c88d6, metalness: 0.18, roughness: 0.32, emissive: 0x0f3b5c, emissiveIntensity: 0.45 }),
+    blueEnd: new THREE.MeshStandardMaterial({ color: 0x5a96cb, metalness: 0.18, roughness: 0.32, emissive: 0x0f3b5c, emissiveIntensity: 0.45 }),
     roof: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.15, roughness: 0.45, emissive: 0x262c34, emissiveIntensity: 0.35 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.45, roughness: 0.65 })
   };

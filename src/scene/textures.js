@@ -312,28 +312,34 @@ export function createGtxSideTexture(isCabCar = false) {
   g.fillStyle = '#eff4f8';
   g.fillRect(0, 0, 1024, 256);
 
-  // 양끝 GTX-A 블루 포인트 (선두차는 IMG_0883처럼 앞쪽 끝단까지 짙은 하늘색 솔리드!)
-  g.fillStyle = '#4c8ed0';
+  // V80: IMG_0758 / IMG_0894 공식 하늘색(#5a96cb) 통일 + 하프톤이 파란 판에 파묻히지 않고 Door #1 뒤로 선명하게!
+  const gtxBlue = '#5a96cb';
+  g.fillStyle = gtxBlue;
   if (isCabCar) {
-    g.fillRect(0, 0, 200, 256);
-    g.fillRect(824, 0, 200, 256);
+    // 선두차 양끝(x=0..220 / 804..1024): Door #1 바로 옆까지 깔끔한 하늘색 솔리드!
+    g.fillRect(0, 0, 220, 256);
+    g.fillRect(804, 0, 220, 256);
   } else {
     g.fillRect(0, 0, 96, 256);
     g.fillRect(928, 0, 96, 256);
   }
 
-  // 아이코닉 다이아몬드 하프톤 그라데이션 (IMG_0820/0821!)
-  for (let col = 0; col < 10; col++) {
-    const sz = Math.max(1.8, 7.2 - col * 0.58);
-    g.fillStyle = `rgba(92, 142, 200, ${(0.88 - col * 0.08).toFixed(2)})`;
+  // 아이코닉 다이아몬드 하프톤 그라데이션 (IMG_0758처럼 블루 경계 바로 바깥쪽에서 화이트로 페이드!)
+  const htStartL = isCabCar ? 228 : 102;
+  const htStartR = isCabCar ? 796 : 922;
+  const htCols = isCabCar ? 14 : 10;
+  for (let col = 0; col < htCols; col++) {
+    const sz = Math.max(1.8, 8.0 - col * 0.46);
+    const alpha = Math.max(0.12, 0.92 - col * (isCabCar ? 0.062 : 0.08));
+    g.fillStyle = `rgba(90, 150, 203, ${alpha.toFixed(2)})`;
     for (let row = 0; row < 16; row++) {
       const oy = row * 16 + (col % 2) * 8;
       // 좌측
-      const lx = 102 + col * 10;
+      const lx = htStartL + col * 10;
       g.save(); g.translate(lx, oy); g.rotate(Math.PI * 0.25);
       g.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); g.restore();
       // 우측
-      const rx = 922 - col * 10;
+      const rx = htStartR - col * 10;
       g.save(); g.translate(rx, oy); g.rotate(Math.PI * 0.25);
       g.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); g.restore();
     }
