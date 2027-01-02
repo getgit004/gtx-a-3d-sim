@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=71';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=72';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=71';
+} from './textures.js?v=72';
 
 
 
@@ -364,10 +364,12 @@ function buildSingleCar(isFront, mats) {
 
     // 매끈한 전면 경사 유리 마스크 (7761 GTX-A · 파노라마 유리 · 와이퍼 · A701 · 도트 LED)
     // sideProfile 경사면(u=1.42..2.38, y=3.55..2.02) 중앙(u=1.90 -> z=-11.55, y=2.76)에 기울기 맞춰 딱 밀착!
-    const frontMaskGeo = new THREE.PlaneGeometry(2.38, 2.16);
+    // V72: 법선 벡터 정밀 계산으로 경사면에 0.001m 밀착! (order='YXZ', rx=+0.560rad -> 위+앞 법선!)
+    const frontMaskGeo = new THREE.PlaneGeometry(2.36, 1.88);
     const frontMask = new THREE.Mesh(frontMaskGeo, mats.front);
-    frontMask.position.set(0, 2.52, -11.78);
-    frontMask.rotation.set(-0.42, Math.PI, 0);
+    frontMask.position.set(0, 2.976, -11.683);
+    frontMask.rotation.order = 'YXZ';
+    frontMask.rotation.set(0.560, Math.PI, 0);
     car.add(frontMask);
 
     // IMG_0883 측면 블랙 수직 분리 밴드 + 2분할 사다리꼴 운전실 창문 + 마젠타 시그니처 띠!
