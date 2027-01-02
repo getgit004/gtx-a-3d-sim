@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=82';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=83';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=82';
+} from './textures.js?v=83';
 
 
 
@@ -446,7 +446,7 @@ function buildSingleCar(isFront, mats) {
     }
 
     // V80: 선두차 지붕 앞단(z=-9.65..-6.2) 블루 연장 -> 검은 분리선에서 흰 지붕 줄 끊김 완전 제거!
-    const roofCabGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 5.55, bevelEnabled: false, curveSegments: 12 });
+    const roofCabGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 3.65, bevelEnabled: false, curveSegments: 12 });
     roofCabGeo.translate(0, 0, -9.66);
     const roofCabMesh = new THREE.Mesh(roofCabGeo, mats.blueEnd);
     roofCabMesh.position.y = 0.012;
@@ -1322,13 +1322,14 @@ export function createWorld(canvas, profile) {
   const doorLeafMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.28, metalness: 0.16, emissive: 0x1c242e, emissiveIntensity: 0.32, side: THREE.DoubleSide });
   const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
   const doorCentersZ = [-4.825, 0.0, 4.825];
+  const cabDoorCentersZ = [-6.80, 0.0, 6.80];
 
   const oncomingCars = [];
   for (let i = 0; i < 8; i++) {
     const car = buildSingleCar(i === 0, trainMats);
     // V57: 교행열차 8량 양옆에도 실제 3D GTX-A 출입문 3짝씩 장착!
     for (const sideSgn of [1, -1]) {
-      for (const dz of doorCentersZ) {
+      for (const dz of (i === 0 ? cabDoorCentersZ : doorCentersZ)) {
         const dm = new THREE.Mesh(sideSgn > 0 ? angledDoorGeoR : angledDoorGeoL, doorLeafMat);
         dm.position.set(0, 0, dz);
         car.add(dm);
@@ -1357,7 +1358,7 @@ export function createWorld(canvas, profile) {
   for (let i = 0; i < 8; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
     for (const sideSgn of [1, -1]) {
-      for (const dz of doorCentersZ) {
+      for (const dz of (i === 0 ? cabDoorCentersZ : doorCentersZ)) {
         const rec = new THREE.Mesh(sideSgn > 0 ? angledRecGeoR : angledRecGeoL, openIntMat);
         rec.position.set(0, 0, dz);
         pCar.add(rec);

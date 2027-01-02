@@ -308,29 +308,28 @@ export function createGtxSideTexture(isCabCar = false) {
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
 
-  // V82: IMG_0758 실차 공식 펄화이트 베이스 (#f2f2ef) + 슬레이트 스틸블루 (#6a93ad)
+  // V83: IMG_0758 실차 공식 펄화이트(#f2f2ef) + 슬레이트 스틸블루(#6a93ad)
   const gtxBlue = '#6a93ad';
   g.fillStyle = '#f2f2ef';
   g.fillRect(0, 0, 1024, 256);
 
-  // 양끝 솔리드 슬레이트 스틸블루 (선두차는 Door #1을 완전히 감싸고 격자 경계까지!)
+  // 양끝 솔리드 슬레이트 스틸블루 (선두차는 Door #1 뒷끝 192 / 832에서 딱 종료 -> 긴 파란 벽 절반 이하 축소!)
   g.fillStyle = gtxBlue;
   if (isCabCar) {
-    g.fillRect(0, 0, 290, 256);
-    g.fillRect(734, 0, 290, 256);
+    g.fillRect(0, 0, 192, 256);
+    g.fillRect(832, 0, 192, 256);
   } else {
     g.fillRect(0, 0, 96, 256);
     g.fillRect(928, 0, 96, 256);
   }
 
-  // V82: IMG_0758 특유의 촘촘한 화이트/블루 다이아몬드 격자(Lattice) 페이드!
+  // IMG_0758 특유의 촘촘한 화이트/블루 다이아몬드 격자(Lattice) 페이드!
   const drawLattice = (xStart, dir, cols) => {
     const pitchX = 11;
     const pitchY = 16;
     for (let col = 0; col < cols; col++) {
-      const f = col / Math.max(1, cols - 1); // 0 = blue end, 1 = pure white
+      const f = col / Math.max(1, cols - 1);
       const x = xStart + dir * col * pitchX;
-      // 배경 사각 도트 크기 서서히 축소 (블루 → 화이트 전환)
       const sz = Math.max(0.0, (1.0 - f) * 11.4);
       if (sz > 0.8) {
         g.fillStyle = gtxBlue;
@@ -343,7 +342,6 @@ export function createGtxSideTexture(isCabCar = false) {
           g.restore();
         }
       }
-      // 얇은 화이트 대각선 격자 라인 (IMG_0758 특유의 날렵한 X자 망사!)
       if (f < 0.72) {
         g.strokeStyle = `rgba(242, 242, 239, ${(0.88 * (1.0 - f * 0.9)).toFixed(2)})`;
         g.lineWidth = 1.6;
@@ -358,20 +356,20 @@ export function createGtxSideTexture(isCabCar = false) {
   };
 
   if (isCabCar) {
-    // 선두차: Door #1 바로 뒤(x=290 / 734)에서 첫 번째 객실 창문 위까지 다이아몬드 격자!
-    drawLattice(292, 1, 14);
-    drawLattice(732, -1, 14);
+    // 선두차: Door #1(112..190 / 834..912) 바로 뒤부터 첫 번째 객실 창문 위까지 다이아몬드 격자!
+    drawLattice(194, 1, 14);
+    drawLattice(830, -1, 14);
   } else {
     drawLattice(98, 1, 10);
     drawLattice(926, -1, 10);
   }
 
-  // 세로 화이트 GTX-A 로고 (IMG_0758처럼 양쪽 끝 검은 분리선 바로 옆, 아래→위!)
+  // 세로 화이트 GTX-A 로고 (코 분리선 ~ Door #1 앞끝 사이 정중앙, 아래→위!)
   g.save();
   g.fillStyle = 'rgba(255,255,255,0.95)';
   g.font = '900 28px Pretendard, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.translate(isCabCar ? 48 : 48, 128); g.rotate(-Math.PI * 0.5);
+  g.translate(56, 128); g.rotate(-Math.PI * 0.5);
   g.fillText('GTX-A', 0, 0);
   g.restore();
   if (isCabCar) {
@@ -379,16 +377,16 @@ export function createGtxSideTexture(isCabCar = false) {
     g.fillStyle = 'rgba(255,255,255,0.95)';
     g.font = '900 28px Pretendard, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.translate(976, 128); g.rotate(-Math.PI * 0.5);
+    g.translate(968, 128); g.rotate(-Math.PI * 0.5);
     g.fillText('GTX-A', 0, 0);
     g.restore();
   }
 
-  // 객실 라운드 코너 다크 창문 (V64 2:1 와이드 비율 유지, 선두차는 양끝 파란 부위 창문 제외!)
-  const winPairs = [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
-  for (let wi = 0; wi < winPairs.length; wi++) {
-    if (isCabCar && (wi === 0 || wi === winPairs.length - 1)) continue;
-    const [wx, ww] = winPairs[wi];
+  // 객실 라운드 코너 다크 창문 (선두차는 [-6.80, 0, +6.80] 문 사이 대칭 2쌍씩!)
+  const winPairs = isCabCar
+    ? [[238, 86], [350, 86], [588, 86], [700, 86]]
+    : [[128, 74], [310, 72], [392, 70], [562, 70], [642, 72], [822, 74]];
+  for (const [wx, ww] of winPairs) {
     g.fillStyle = '#1d242c';
     g.beginPath(); g.roundRect(wx, 94, ww, 62, 8); g.fill();
     const wg = g.createLinearGradient(0, 94, 0, 154);
@@ -404,8 +402,8 @@ export function createGtxSideTexture(isCabCar = false) {
     g.fillStyle = '#1e293b';
     g.font = '700 13px Pretendard, sans-serif';
     g.textAlign = 'center';
-    g.fillText('A701', 410, 198);
-    g.fillText('A701', 614, 198);
+    g.fillText('A701', 392, 198);
+    g.fillText('A701', 632, 198);
   }
 
   // 하단 미세 셔틀라인
