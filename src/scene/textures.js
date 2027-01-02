@@ -196,54 +196,84 @@ export function createWoodCeilingTexture() {
   return tex;
 }
 
-export function createGtxFrontTexture(unitCode = 'A019') {
+export function createGtxFrontTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  g.fillStyle = '#2496DF';
+  // V27: IMG_0820 페리윙클 블루 전두부 베이스 (차체 옆면 #5c8ec8 와 100% 통일!)
+  g.fillStyle = '#5c8ec8';
   g.fillRect(0, 0, 512, 512);
 
-  g.fillStyle = '#47505a';
-  g.fillRect(0, 428, 512, 84);
-  g.fillStyle = '#2496DF';
-  g.fillRect(88, 428, 336, 44);
+  // 미세 상하 광택 그라데이션
+  const bg = g.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0, 'rgba(255,255,255,0.20)');
+  bg.addColorStop(0.55, 'rgba(255,255,255,0.0)');
+  bg.addColorStop(1, 'rgba(15,23,42,0.24)');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 512, 512);
 
-  g.fillStyle = '#0f1217';
+  // IMG_0820 아이코닉 유선형 블랙 파노라마 유리창 (둥근 물방울형 실루엣!)
+  g.fillStyle = '#090d14';
   g.beginPath();
-  g.moveTo(54, 42); g.lineTo(458, 42); g.lineTo(408, 398); g.lineTo(104, 398);
-  g.closePath(); g.fill();
+  g.moveTo(96, 38);
+  g.quadraticCurveTo(256, 10, 416, 38);
+  g.quadraticCurveTo(458, 180, 424, 344);
+  g.quadraticCurveTo(256, 408, 88, 344);
+  g.quadraticCurveTo(54, 180, 96, 38);
+  g.closePath();
+  g.fill();
 
-  g.fillStyle = '#B83B8E';
-  g.fillRect(0, 260, 50, 24);
-  g.fillRect(462, 260, 50, 24);
+  // 전면 유리 상단/측면 반사 하이라이트
+  const glassG = g.createLinearGradient(120, 45, 390, 320);
+  glassG.addColorStop(0, 'rgba(255,255,255,0.34)');
+  glassG.addColorStop(0.32, 'rgba(186,216,245,0.12)');
+  glassG.addColorStop(0.65, 'rgba(10,16,28,0.0)');
+  glassG.addColorStop(1, 'rgba(148,163,184,0.18)');
+  g.fillStyle = glassG;
+  g.beginPath();
+  g.moveTo(114, 52);
+  g.quadraticCurveTo(256, 26, 398, 52);
+  g.quadraticCurveTo(436, 178, 404, 318);
+  g.quadraticCurveTo(256, 368, 108, 318);
+  g.quadraticCurveTo(76, 178, 114, 52);
+  g.closePath();
+  g.fill();
 
-  g.fillStyle = '#06080c';
-  g.beginPath(); g.roundRect(96, 76, 320, 46, 8); g.fill();
+  // LED 행선 안내 표시기 (상단 미세 표시)
+  g.fillStyle = 'rgba(226,232,240,0.85)';
+  g.font = '700 18px Pretendard, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('운정중앙 · GTX-A', 256, 98);
+
+  // 하단 가로 슬릿 그릴 + 매립형 듀얼 화이트 LED 전조등 (IMG_0820!)
+  g.fillStyle = '#1e293b';
+  g.beginPath(); g.roundRect(114, 322, 284, 52, 12); g.fill();
+  g.strokeStyle = 'rgba(148,163,184,0.45)';
+  g.lineWidth = 2;
+  for (let sy = 332; sy <= 364; sy += 8) {
+    g.beginPath(); g.moveTo(132, sy); g.lineTo(380, sy); g.stroke();
+  }
+  for (const lx of [130, 320]) {
+    const lg = g.createRadialGradient(lx + 31, 348, 2, lx + 31, 348, 30);
+    lg.addColorStop(0, '#ffffff');
+    lg.addColorStop(0.5, '#e0f2fe');
+    lg.addColorStop(1, 'rgba(224,242,254,0.0)');
+    g.fillStyle = lg;
+    g.fillRect(lx - 4, 326, 70, 44);
+    g.fillStyle = '#f8fafc';
+    g.beginPath(); g.roundRect(lx, 336, 62, 20, 6); g.fill();
+  }
+
+  // 마젠타 & GTX-A 포인트 엠블럼
   g.fillStyle = '#e2e8f0';
-  g.font = '800 26px Pretendard, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('운정중앙 · GTX-A', 256, 100);
+  g.font = '800 16px Pretendard, sans-serif';
+  g.textAlign = 'left';
+  g.fillText('GTX-A', 120, 310);
 
-  const glassGrd = g.createLinearGradient(0, 134, 0, 310);
-  glassGrd.addColorStop(0, '#263447');
-  glassGrd.addColorStop(0.5, '#0a101c');
-  glassGrd.addColorStop(1, '#1e293b');
-  g.fillStyle = glassGrd;
-  g.beginPath();
-  g.moveTo(86, 134); g.lineTo(426, 134); g.lineTo(392, 306); g.lineTo(120, 306);
-  g.closePath(); g.fill();
-
-  g.strokeStyle = '#0f172a'; g.lineWidth = 10;
-  g.beginPath(); g.moveTo(240, 306); g.lineTo(356, 196); g.stroke();
-
-  g.fillStyle = '#f8fafc';
-  g.font = '900 34px Pretendard, sans-serif';
-  g.fillText(unitCode, 256, 336);
-
-  g.fillStyle = '#fffff0';
-  g.fillRect(126, 354, 74, 24);
-  g.fillRect(312, 354, 74, 24);
+  // 하단 다크 언더범퍼 라인
+  g.fillStyle = '#1e293b';
+  g.fillRect(0, 448, 512, 64);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

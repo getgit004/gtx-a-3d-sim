@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=26';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=27';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -16,7 +16,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=26';
+} from './textures.js?v=27';
 
 
 
@@ -212,7 +212,7 @@ function buildSingleCar(isFront, mats) {
   // V25: 실차(IMG_0820) 메탈릭 실버 공조(HVAC) 포드 + 다크 루버 환기구 슬릿!
   const hvacMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.28, emissive: 0x202830, emissiveIntensity: 0.22 });
   const louverMat = new THREE.MeshStandardMaterial({ color: 0x28313d, roughness: 0.65 });
-  for (const az of [2.4]) {
+  for (const az of [0]) {
     const pod = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.22, 4.4), hvacMat);
     pod.position.set(0, 3.96, az);
     car.add(pod);
@@ -235,24 +235,37 @@ function buildSingleCar(isFront, mats) {
   car.add(underEq);
 
   if (isFront) {
-    // V25: 실차(IMG_0820) 곡면 유선형 전두부 (경사 블랙 유리창 + 둥근 루프 브로우 + 좌우 범퍼 치크!)
-    const noseBody = new THREE.Mesh(
-      new THREE.BoxGeometry(3.04, 2.95, 1.48),
-      [mats.blueEnd, mats.blueEnd, mats.roof, mats.dark, mats.blueEnd, mats.front]
-    );
-    noseBody.position.set(0, 2.06, -10.28);
-    noseBody.rotation.x = 0.22;
-    car.add(noseBody);
-    const noseBrow = new THREE.Mesh(
-      new THREE.SphereGeometry(1.48, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    // V27: IMG_0820 진짜 곡면 유선형 전두부 (둥근 베벨 실루엣 + 블랙 파노라마 유리창 + 다크 스커트 & 블루 범퍼 치크!)
+    const nShape = new THREE.Shape();
+    nShape.moveTo(-1.36, 0.78);
+    nShape.quadraticCurveTo(-1.54, 1.80, -1.36, 3.16);
+    nShape.quadraticCurveTo(0, 3.82, 1.36, 3.16);
+    nShape.quadraticCurveTo(1.54, 1.80, 1.36, 0.78);
+    nShape.quadraticCurveTo(0, 0.56, -1.36, 0.78);
+    const noseShell = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(nShape, { depth: 1.15, bevelEnabled: true, bevelThickness: 0.48, bevelSize: 0.14, bevelSegments: 5 }),
       mats.blueEnd
     );
-    noseBrow.scale.set(1.02, 0.38, 1.15);
-    noseBrow.position.set(0, 3.32, -9.85);
-    car.add(noseBrow);
-    for (const bx of [-1.05, 1.05]) {
-      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.58), mats.blueEnd);
-      cheek.position.set(bx, 0.94, -11.05);
+    noseShell.position.set(0, 0.16, -10.82);
+    noseShell.scale.set(0.95, 0.98, 1.0);
+    car.add(noseShell);
+
+    const noseFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.68, 2.76),
+      mats.front
+    );
+    noseFace.position.set(0, 2.18, -11.33);
+    noseFace.rotation.set(0.24, Math.PI, 0);
+    car.add(noseFace);
+
+    const darkSkirtMat = new THREE.MeshStandardMaterial({ color: 0x263140, metalness: 0.45, roughness: 0.5 });
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.46, 0.92), darkSkirtMat);
+    skirt.position.set(0, 0.88, -10.82);
+    car.add(skirt);
+    for (const bx of [-1.14, 1.14]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.54), mats.blueEnd);
+      cheek.position.set(bx, 0.94, -11.18);
+      cheek.rotation.y = bx > 0 ? -0.22 : 0.22;
       car.add(cheek);
     }
 
@@ -869,7 +882,7 @@ export function createWorld(canvas, profile) {
     const car = buildSingleCar(i === 0, trainMats);
     const ob1 = buildGtxBogie(); ob1.position.set(0, 0, 5.8); car.add(ob1);
     const ob2 = buildGtxBogie(); ob2.position.set(0, 0, -5.8); car.add(ob2);
-    if (i === 1 || i === 5) car.add(buildSingleArmPantograph());
+    if (i === 1 || i === 5) { const pt = buildSingleArmPantograph(); pt.position.set(0, 0, -6.8); car.add(pt); }
     if (i === 7) {
       const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
       for (const tx of [-0.92, 0.92]) {
@@ -910,11 +923,12 @@ export function createWorld(canvas, profile) {
         dm.position.set(sideSgn * 1.56, 2.26, dz);
         dm.userData.baseZ = dz;
         pCar.add(dm);
-        if (sideSgn > 0) playerDoorMeshesL.push(dm);
+        // V27: playerCar는 Y축 180도 회전(rotation.y = Math.PI)이므로 로컬 -X가 화면 왼쪽(상대식), +X가 오른쪽(수서 섬식)!
+        if (sideSgn < 0) playerDoorMeshesL.push(dm);
         else playerDoorMeshesR.push(dm);
       }
     }
-    if (i === 1 || i === 5) pCar.add(buildSingleArmPantograph());
+    if (i === 1 || i === 5) { const pt = buildSingleArmPantograph(); pt.position.set(0, 0, -6.8); pCar.add(pt); }
     const b1 = buildGtxBogie(); b1.position.set(0, 0, 5.8); pCar.add(b1);
     const b2 = buildGtxBogie(); b2.position.set(0, 0, -5.8); pCar.add(b2);
     pCar.visible = false;
