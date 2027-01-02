@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=34';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=35';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=34';
+} from './textures.js?v=35';
 
 
 
@@ -177,8 +177,8 @@ function buildFlaredTunnelGeometry(profile, startZ, endZ, stepM = 14, radialSegs
       const rowA = (i - 1) * ring;
       const rowB = i * ring;
       for (let j = 0; j < radialSegs; j++) {
-        indices.push(rowA + j, rowB + j, rowA + j + 1);
-        indices.push(rowA + j + 1, rowB + j, rowB + j + 1);
+        indices.push(rowA + j, rowA + j + 1, rowB + j);
+        indices.push(rowA + j + 1, rowB + j + 1, rowB + j);
       }
     }
   }
@@ -190,16 +190,16 @@ function buildFlaredTunnelGeometry(profile, startZ, endZ, stepM = 14, radialSegs
   return geo;
 }
 
-function buildTrackRibbon(profile, stepM, halfWidth, heightOffset, latOffset = 0, uvMeters = 3.2) {
+function buildTrackRibbon(profile, stepM, halfWidth, heightOffset, latOffset = 0, uvMeters = 3.2, flareSign = 0, zStart = 0, zEnd = TRACK_LENGTH) {
   const positions = [];
   const uvs = [];
   const indices = [];
   let row = 0;
-  for (let z = 0; z <= TRACK_LENGTH; z += stepM) {
+  for (let z = zStart; z <= zEnd; z += stepM) {
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw);
     const nz = -Math.sin(s.yaw);
-    const _dynLat = latOffset + (latOffset >= -0.6 ? getSuseoFlare(z) : (latOffset <= -3.6 ? -getSuseoFlare(z) : 0));
+    const _dynLat = latOffset + flareSign * getSuseoFlare(z);
     const cx = s.x + nx * _dynLat;
     const cz = z + nz * _dynLat;
     const cy = s.y + heightOffset;
@@ -370,14 +370,14 @@ export function createWorld(canvas, profile) {
 
   // 1. 연속 콘크리트 슬래브 궤도 (uvMeters: 2.6m -> 침목/체결 클립 또렷하게!)
   const slabMat = new THREE.MeshStandardMaterial({ map: slabTex, roughness: 0.85, metalness: 0.06 });
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 1.85, 0.0, 0, 2.6), slabMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 1.85, 0.0, OPP, 2.6), slabMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 5, 1.82, -0.06, 0, 2.6, 1), slabMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 5, 1.82, -0.06, OPP, 2.6, -1), slabMat));
 
   // 중앙 유지보수 통로 & 양측 비상대피로 (IMG_0741!)
   const walkMat = new THREE.MeshStandardMaterial({ color: 0x7b8088, roughness: 0.88 });
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.72, 0.05, MID, 4.0), walkMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.85, 0.78, 2.45, 4.0), walkMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.85, 0.78, OPP - 2.45, 4.0), walkMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.72, 0.01, MID, 4.0, 0), walkMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.72, 0.68, 2.85, 4.0, 1), walkMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 8, 0.72, 0.68, OPP - 2.85, 4.0, -1), walkMat));
 
   // 1.5 실제 3D 입체 PC 침목 블록 (InstancedMesh - 180km/h 근접 시차 극대화!)
   const tieStep = 1.4;
@@ -398,13 +398,13 @@ export function createWorld(canvas, profile) {
       const _fl = _sgn * getSuseoFlare(z);
       const _dFl = _sgn * (getSuseoFlare(z + 2) - getSuseoFlare(z - 2)) / 4;
       const _flYaw = Math.atan(_dFl);
-      tDummy.position.set(s.x + nx * (tc + _fl), s.y + 0.045, z + nz * (tc + _fl));
+      tDummy.position.set(s.x + nx * (tc + _fl), s.y + 0.048, z + nz * (tc + _fl));
       tDummy.rotation.order = 'YXZ';
       tDummy.rotation.set(-s.pitch, s.yaw + _flYaw, 0);
       tDummy.updateMatrix();
       tieInst.setMatrixAt(ti++, tDummy.matrix);
       for (const rs of [-0.72, 0.72]) {
-        tDummy.position.set(s.x + nx * (tc + _fl + rs), s.y + 0.055, z + nz * (tc + _fl + rs));
+        tDummy.position.set(s.x + nx * (tc + _fl + rs), s.y + 0.098, z + nz * (tc + _fl + rs));
         tDummy.updateMatrix();
         padInst.setMatrixAt(pi++, tDummy.matrix);
       }
@@ -418,25 +418,49 @@ export function createWorld(canvas, profile) {
   const railHeadMat = new THREE.MeshStandardMaterial({ color: 0xe5e9f0, metalness: 0.96, roughness: 0.14 });
   for (const tc of [0, OPP]) {
     for (const side of [-0.72, 0.72]) {
-      scene.add(new THREE.Mesh(buildTrackRibbon(profile, 5, 0.075, 0.10, tc + side, 4.0), railWebMat));
-      scene.add(new THREE.Mesh(buildTrackRibbon(profile, 5, 0.052, 0.19, tc + side, 4.0), railHeadMat));
+      const _fs = tc === 0 ? 1 : -1;
+      scene.add(new THREE.Mesh(buildTrackRibbon(profile, 4, 0.070, 0.13, tc + side, 4.0, _fs), railWebMat));
+      scene.add(new THREE.Mesh(buildTrackRibbon(profile, 4, 0.050, 0.21, tc + side, 4.0, _fs), railHeadMat));
     }
   }
 
-  // 3. 강체전차선 & 양벽 연속 케이블 트레이 (IMG_0741!)
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x64707d, metalness: 0.72, roughness: 0.35 });
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.09, 5.18, 0, 4.0), steelMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.09, 5.18, OPP, 4.0), steelMat));
-  // V20: 케이블 트레이/배관은 정거장 침범 방지를 위해 아래 tunnelSpans 내부에만 생성!
+  // 3. 전차선 고증 분리 (V35):
+  //    운정중앙~수서(0~14600m): R-BAR 강체전차선 (알루미늄 빔 1줄 — 중복 Z-파이팅 제거!)
+  //    수서~동탄(14600~종점): 수서평택고속선 공용 가공전차선 (전차선 + 조가선 + 드로퍼!)
+  const catBeamMat = new THREE.MeshStandardMaterial({ color: 0xa4acb6, metalness: 0.78, roughness: 0.24, side: THREE.DoubleSide, emissive: 0x222830, emissiveIntensity: 0.28 });
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.058, 5.18, 0, 4.0, 1, 0, 14600), catBeamMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.058, 5.18, OPP, 4.0, -1, 0, 14600), catBeamMat));
 
-  // V17: 양 선로 상부 연속 강체전차선 알루미늄 빔 (DoubleSide — 아래/위 어느 시점에서도 100% 선명!)
-  const catBeamMat = new THREE.MeshStandardMaterial({ color: 0x9aa1aa, metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide, emissive: 0x222830, emissiveIntensity: 0.28 });
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.055, 5.18, 0, 4.0), catBeamMat));
-  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.055, 5.18, OPP, 4.0), catBeamMat));
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.85, roughness: 0.20, side: THREE.DoubleSide, emissive: 0x1e2630, emissiveIntensity: 0.32 });
+  // 가공전차선: 하부 전차선 (5.18m) + 상부 조가선 (5.84m)
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.022, 5.18, 0, 4.0, 1, 14600, TRACK_LENGTH), wireMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.022, 5.18, OPP, 4.0, -1, 14600, TRACK_LENGTH), wireMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.018, 5.84, 0, 4.0, 1, 14600, TRACK_LENGTH), wireMat));
+  scene.add(new THREE.Mesh(buildTrackRibbon(profile, 6, 0.018, 5.84, OPP, 4.0, -1, 14600, TRACK_LENGTH), wireMat));
+
+  // 가공전차선 수직 드로퍼 (16m 간격)
+  const dropZs = [];
+  for (let dz = 14612; dz < TRACK_LENGTH; dz += 16) dropZs.push(dz);
+  const dropInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.66, 6), wireMat, dropZs.length * 2);
+  const dDummy = new THREE.Object3D();
+  let di = 0;
+  for (const dz of dropZs) {
+    const ds = profile.sample(dz);
+    const dnx = Math.cos(ds.yaw), dnz = -Math.sin(ds.yaw);
+    const dfl = getSuseoFlare(dz);
+    for (const tc of [0, OPP]) {
+      const f = tc === 0 ? dfl : -dfl;
+      dDummy.position.set(ds.x + dnx * (tc + f), ds.y + 5.51, dz + dnz * (tc + f));
+      dDummy.rotation.set(0, ds.yaw, 0);
+      dDummy.updateMatrix();
+      dropInst.setMatrixAt(di++, dDummy.matrix);
+    }
+  }
+  scene.add(dropInst);
 
   // 4. NATM 본선 아치 터널 — V15: 정거장 구간 완전히 비우고 터널 구간만 각각 생성!
   const natmMat = new THREE.MeshStandardMaterial({
-    map: natmTex, emissive: 0x161915, emissiveIntensity: 0.36, roughness: 0.90, side: THREE.BackSide
+    map: natmTex, emissive: 0x161915, emissiveIntensity: 0.36, roughness: 0.90, side: THREE.DoubleSide
   });
   const sortedStops = [...GTX_A_STATIONS].sort((a, b) => a.z - b.z);
   const tunnelSpans = [];
@@ -545,12 +569,19 @@ export function createWorld(canvas, profile) {
         hazardInst.setMatrixAt(hi++, dummy.matrix);
       }
     }
-    // 각 선로 정중앙(0, OPP) 강체전차선 수직 행거 (터널 천장 직결 + 수서 S자 확폭 추종!)
+    // 운정중앙~수서(z < 14600)만 R-BAR 강체전차선 수직 행거 표시!
     for (const tc of [0, OPP]) {
+      if (z >= 14600) {
+        dummy.scale.set(0, 0, 0);
+        dummy.updateMatrix();
+        armInst.setMatrixAt(ai++, dummy.matrix);
+        dummy.scale.set(1, 1, 1);
+        continue;
+      }
       const _cfl = tc === 0 ? _wfl : -_wfl;
       dummy.position.set(s.x + nx * (tc + _cfl), s.y + 5.78, z + nz * (tc + _cfl));
       dummy.rotation.order = 'YXZ';
-      dummy.rotation.set(Math.PI * 0.5, s.yaw, 0); // 길이 2.2m 축을 수직으로 -> y=5.18..6.38 연결!
+      dummy.rotation.set(Math.PI * 0.5, s.yaw, 0);
       dummy.updateMatrix();
       armInst.setMatrixAt(ai++, dummy.matrix);
     }
@@ -572,6 +603,14 @@ export function createWorld(canvas, profile) {
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
     const _ifl = getSuseoFlare(z);
     for (const tc of [0, OPP]) {
+      if (z >= 14600) {
+        dummy.scale.set(0, 0, 0);
+        dummy.updateMatrix();
+        catInsInst.setMatrixAt(cii, dummy.matrix);
+        catClampInst.setMatrixAt(cii++, dummy.matrix);
+        dummy.scale.set(1, 1, 1);
+        continue;
+      }
       const sign = tc === 0 ? 1 : -1;
       const _tcF = tc + sign * _ifl;
       dummy.position.set(s.x + nx * (_tcF + sign * 0.42), s.y + 5.42, z + nz * (_tcF + sign * 0.42));
@@ -680,7 +719,16 @@ export function createWorld(canvas, profile) {
     const z = tunnelSteps[k];
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
-    dummy.position.set(s.x + nx * MID, s.y + 0.14, z + nz * MID);
+    if (getSuseoFlare(z) > 0.2) {
+      dummy.scale.set(0, 0, 0);
+      dummy.updateMatrix();
+      centerSpineInst.setMatrixAt(k, dummy.matrix);
+      sideLedgeInst.setMatrixAt(sli++, dummy.matrix);
+      sideLedgeInst.setMatrixAt(sli++, dummy.matrix);
+      dummy.scale.set(1, 1, 1);
+      continue;
+    }
+    dummy.position.set(s.x + nx * MID, s.y + 0.08, z + nz * MID);
     dummy.rotation.order = 'YXZ';
     dummy.rotation.set(-s.pitch, s.yaw, 0);
     dummy.updateMatrix();
