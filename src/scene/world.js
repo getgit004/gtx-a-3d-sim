@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=32';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=33';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=32';
+} from './textures.js?v=33';
 
 
 
@@ -156,7 +156,7 @@ function buildTrackRibbon(profile, stepM, halfWidth, heightOffset, latOffset = 0
     const nz = -Math.sin(s.yaw);
     const _dynLat = latOffset + (latOffset >= -0.6 ? getSuseoFlare(z) : (latOffset <= -3.6 ? -getSuseoFlare(z) : 0));
     const cx = s.x + nx * _dynLat;
-    const cz = z + nz * latOffset;
+    const cz = z + nz * _dynLat;
     const cy = s.y + heightOffset;
     positions.push(
       cx - nx * halfWidth, cy, cz - nz * halfWidth,
@@ -655,6 +655,7 @@ export function createWorld(canvas, profile) {
     const stGroup = new THREE.Group();
     stGroup.position.set(s.x, s.y, st.z);
     if (st.id === 'suseo') {
+      stGroup.rotation.y = s.yaw;
       const len = 190;
       const zCenter = -55;
       const stIdx = GTX_A_STATIONS.indexOf(st);
