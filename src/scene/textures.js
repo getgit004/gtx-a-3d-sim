@@ -347,13 +347,13 @@ export function createGtxSideTexture() {
   const winPairs = [[136, 62], [314, 66], [392, 62], [570, 62], [644, 66], [826, 62]];
   for (const [wx, ww] of winPairs) {
     g.fillStyle = '#18202c';
-    g.beginPath(); g.roundRect(wx, 64, ww, 76, 8); g.fill();
-    const wg = g.createLinearGradient(0, 68, 0, 134);
-    wg.addColorStop(0, 'rgba(255,253,242,0.88)');
-    wg.addColorStop(0.5, 'rgba(186,216,245,0.50)');
-    wg.addColorStop(1, 'rgba(56,140,210,0.68)');
+    g.beginPath(); g.roundRect(wx, 82, ww, 84, 8); g.fill();
+    const wg = g.createLinearGradient(0, 86, 0, 160);
+    wg.addColorStop(0, 'rgba(220,242,255,0.84)');
+    wg.addColorStop(0.42, 'rgba(128,180,224,0.54)');
+    wg.addColorStop(1, 'rgba(34,78,118,0.82)');
     g.fillStyle = wg;
-    g.beginPath(); g.roundRect(wx + 5, 69, ww - 10, 66, 5); g.fill();
+    g.beginPath(); g.roundRect(wx + 5, 87, ww - 10, 74, 5); g.fill();
   }
 
   // 하단 미세 셔틀라인
@@ -861,22 +861,22 @@ export function createGtxDoorLeafTexture() {
 
   // 옆 객실 창문과 수평 일치하는 단일/양개 라운드 코너 반사 유리창 (고무 패킹 + 객실 조명!)
   g.fillStyle = '#1f2937';
-  g.beginPath(); g.roundRect(48, 92, 160, 162, 26); g.fill();
-  const wg = g.createLinearGradient(48, 98, 208, 248);
-  wg.addColorStop(0, 'rgba(220,242,255,0.78)');
-  wg.addColorStop(0.35, 'rgba(92,148,195,0.62)');
-  wg.addColorStop(0.75, 'rgba(30,52,72,0.88)');
+  g.beginPath(); g.roundRect(72, 92, 112, 212, 22); g.fill();
+  const wg = g.createLinearGradient(72, 98, 184, 296);
+  wg.addColorStop(0, 'rgba(220,242,255,0.82)');
+  wg.addColorStop(0.38, 'rgba(104,162,210,0.58)');
+  wg.addColorStop(0.78, 'rgba(30,54,78,0.88)');
   wg.addColorStop(1, 'rgba(18,32,46,0.94)');
   g.fillStyle = wg;
-  g.beginPath(); g.roundRect(58, 102, 140, 142, 20); g.fill();
+  g.beginPath(); g.roundRect(80, 100, 96, 196, 16); g.fill();
   // 유리창 중앙 고무 분리바
   g.fillStyle = '#1e293b';
-  g.fillRect(125, 92, 6, 162);
+  g.fillRect(125, 92, 6, 212);
   // 대각선 유리 하이라이트 반사
   g.strokeStyle = 'rgba(255,255,255,0.34)';
-  g.lineWidth = 8;
-  g.beginPath(); g.moveTo(74, 134); g.lineTo(122, 106); g.stroke();
-  g.beginPath(); g.moveTo(138, 148); g.lineTo(192, 114); g.stroke();
+  g.lineWidth = 7;
+  g.beginPath(); g.moveTo(86, 148); g.lineTo(122, 110); g.stroke();
+  g.beginPath(); g.moveTo(136, 178); g.lineTo(172, 132); g.stroke();
 
   // 하단 좌측 작은 빨간 비상 개폐 표시 (IMG_0871 디테일!)
   g.fillStyle = '#e11d48';
