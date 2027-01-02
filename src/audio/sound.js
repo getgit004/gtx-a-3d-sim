@@ -46,6 +46,23 @@ export class RailSound {
       wSrc.connect(this.windF).connect(this.windG).connect(this.master);
       wSrc.start();
 
+      // V49: 고속 유선형 공력 '쉬익~' 바람 소리 (저음 웅~ 공명 제로! 850~2800Hz 맑은 에어리 노이즈)
+      const aSrc = this.ctx.createBufferSource();
+      aSrc.buffer = this.noiseBuf;
+      aSrc.loop = true;
+      this.aeroHP = this.ctx.createBiquadFilter();
+      this.aeroHP.type = 'highpass';
+      this.aeroHP.frequency.value = 920;
+      this.aeroHP.Q.value = 0.35;
+      this.aeroLP = this.ctx.createBiquadFilter();
+      this.aeroLP.type = 'lowpass';
+      this.aeroLP.frequency.value = 2400;
+      this.aeroLP.Q.value = 0.4;
+      this.aeroG = this.ctx.createGain();
+      this.aeroG.gain.value = 0;
+      aSrc.connect(this.aeroHP).connect(this.aeroLP).connect(this.aeroG).connect(this.master);
+      aSrc.start();
+
       // V42: 도시바(Toshiba) VVVF-Hybrid SiC 인버터 (GTX-A EMU-180 고증!)
       // 1) 맑은 고주파 SiC 비동기 캐리어 (휘이잉~ 순수 사인파)
       this.sicCar = this.ctx.createOscillator();
@@ -120,6 +137,14 @@ export class RailSound {
     const wVol = v > 12 ? Math.min(0.012, (v / 180) * (v / 180) * 0.010) : 0;
     this.windG.gain.setTargetAtTime(wVol, now, 0.15);
     this.windF.frequency.setTargetAtTime(220, now, 0.25);
+    // V49: 40km/h 이상부터 180km/h까지 부드럽게 커지는 '쉬익~' 고속 풍절음
+    const aNorm = Math.max(0, (v - 38) / 142);
+    const aVol = Math.min(0.070, aNorm * aNorm * 0.068);
+    if (this.aeroG) {
+      this.aeroG.gain.setTargetAtTime(aVol, now, 0.12);
+      this.aeroHP.frequency.setTargetAtTime(860 + aNorm * 380, now, 0.18);
+      this.aeroLP.frequency.setTargetAtTime(2100 + aNorm * 1100, now, 0.18);
+    }
 
     // V42: 도시바 VVVF-Hybrid SiC 구동음
     // - 0~32km/h: 맑은 고주파 SiC 비동기 캐리어 (1180Hz -> 1420Hz) + 미세 측대파 (+210Hz)
