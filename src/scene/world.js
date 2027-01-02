@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=65';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=66';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=65';
+} from './textures.js?v=66';
 
 
 
@@ -231,14 +231,66 @@ function buildSingleCar(isFront, mats) {
   const car = new THREE.Group();
   car.rotation.order = 'YXZ';
 
-  // 측면/상단/하단 머티리얼 매핑 (BoxGeometry: +X, -X, +Y, -Y, +Z, -Z)
-  const carMats = [
-    mats.side, mats.side, mats.roof, mats.dark, mats.blueEnd, isFront ? mats.front : mats.blueEnd
-  ];
-  // V18: 차체 바닥을 y=1.00 위로 올려 앞·뒤 대차/차륜/금색 액슬캡 100% 노출!
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.05, 2.78, 19.3), carMats);
-  body.position.set(0, 2.39, 0);
-  car.add(body);
+  // V66: 실차(IMG_0875) & 손그림 단면(IMG_0878) 기반 유선형 배럴(Tumblehome) 차체!
+  // y=1.00(±1.40) -> 허리 y=2.05(±1.55) -> 상단 y=3.78(±1.38) 부드러운 곡선 단면!
+  const barrelHalfW = (y) => {
+    const t = Math.max(0, Math.min(1, (y - 1.0) / 2.78));
+    // 하부 살짝 좁고(1.40) -> 허리 넓고(1.555) -> 상부 부드럽게 좁아짐(1.38)
+    return 1.39 + Math.sin(Math.pow(t, 0.85) * Math.PI) * 0.165;
+  };
+
+  // 좌(+X)·우(-X) 곡면 배럴 측면 패널 (UV 100% 보존 -> 창문/하프톤 왜곡 제로!)
+  const makeBarrelSideGeo = (sideSgn) => {
+    const ySegs = 10;
+    const zHalf = 9.65;
+    const pos = [];
+    const uv = [];
+    const idx = [];
+    for (let j = 0; j <= ySegs; j++) {
+      const v = j / ySegs;
+      const y = 1.0 + v * 2.78;
+      const x = sideSgn * barrelHalfW(y);
+      // z=-9.65 -> z=+9.65
+      pos.push(x, y, -zHalf, x, y, zHalf);
+      // BoxGeometry와 동일한 U 방향 유지 (+X: u=1 at -Z, u=0 at +Z / -X: u=0 at -Z, u=1 at +Z)
+      if (sideSgn > 0) { uv.push(1, v, 0, v); }
+      else { uv.push(0, v, 1, v); }
+    }
+    for (let j = 0; j < ySegs; j++) {
+      const a = j * 2, b = a + 1, c = a + 2, d = a + 3;
+      if (sideSgn > 0) { idx.push(a, c, b, b, c, d); }
+      else { idx.push(a, b, c, b, d, c); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };
+  car.add(new THREE.Mesh(makeBarrelSideGeo(1), mats.side));
+  car.add(new THREE.Mesh(makeBarrelSideGeo(-1), mats.side));
+
+  // 차체 내부 바닥/끝단 마개 (배럴 단면과 1:1 일치 -> 속이 비어 보이지 않게!)
+  const barrelShape = new THREE.Shape();
+  barrelShape.moveTo(-barrelHalfW(1.0), 1.0);
+  for (let i = 0; i <= 10; i++) {
+    const yy = 1.0 + (i / 10) * 2.78;
+    barrelShape.lineTo(barrelHalfW(yy), yy);
+  }
+  barrelShape.quadraticCurveTo(0, 4.04, -barrelHalfW(3.78), 3.78);
+  for (let i = 9; i >= 0; i--) {
+    const yy = 1.0 + (i / 10) * 2.78;
+    barrelShape.lineTo(-barrelHalfW(yy), yy);
+  }
+  barrelShape.closePath();
+  const capGeo = new THREE.ShapeGeometry(barrelShape);
+  const backCap = new THREE.Mesh(capGeo, mats.blueEnd);
+  backCap.position.z = 9.65; car.add(backCap);
+  const frontCap = new THREE.Mesh(capGeo, isFront ? mats.blueEnd : mats.blueEnd);
+  frontCap.position.z = -9.65; frontCap.rotation.y = Math.PI; car.add(frontCap);
+  const floorBase = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.08, 19.3), mats.dark);
+  floorBase.position.set(0, 1.02, 0); car.add(floorBase);
   // V18: 차량 간 연결부 검은 아코디언 주름관(관통막) — 빈틈 제로!
   const gangMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.85, metalness: 0.15 });
   if (!isFront) {
@@ -247,19 +299,18 @@ function buildSingleCar(isFront, mats) {
     car.add(bellows);
   }
 
-  // V65: 실차(IMG_0871) EMU-180 상부경사형(유선형 테이퍼 지붕 크라운) — ExtrudeGeometry Z축 전장 19.32m!
+  // V66: 배럴 차체 상단(±1.38m)과 단차 0.000m로 직결되는 유선형 아치 지붕 크라운!
   const crownShape = new THREE.Shape();
-  crownShape.moveTo(-1.53, 3.58);
-  crownShape.lineTo(-1.53, 3.68);
-  crownShape.quadraticCurveTo(-1.46, 3.88, -1.16, 3.96);
-  crownShape.quadraticCurveTo(0, 4.04, 1.16, 3.96);
-  crownShape.quadraticCurveTo(1.46, 3.88, 1.53, 3.68);
-  crownShape.lineTo(1.53, 3.58);
+  crownShape.moveTo(-1.39, 3.74);
+  crownShape.quadraticCurveTo(-1.32, 3.92, -1.04, 3.98);
+  crownShape.quadraticCurveTo(0, 4.06, 1.04, 3.98);
+  crownShape.quadraticCurveTo(1.32, 3.92, 1.39, 3.74);
+  crownShape.lineTo(1.39, 3.68);
+  crownShape.lineTo(-1.39, 3.68);
   crownShape.closePath();
-  const crownGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 19.32, bevelEnabled: false, curveSegments: 10 });
+  const crownGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 19.32, bevelEnabled: false, curveSegments: 12 });
   crownGeo.translate(0, 0, -9.66);
-  const crownMesh = new THREE.Mesh(crownGeo, mats.roof);
-  car.add(crownMesh);
+  car.add(new THREE.Mesh(crownGeo, mats.roof));
 
   // V25: 실차(IMG_0820) 메탈릭 실버 공조(HVAC) 포드 + 다크 루버 환기구 슬릿!
   const hvacMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.28, emissive: 0x202830, emissiveIntensity: 0.22 });
@@ -285,25 +336,29 @@ function buildSingleCar(isFront, mats) {
   car.add(underEq);
 
   if (isFront) {
-    // V29: IMG_0831/0832/0833 실차 일체형 유선형 전두부 (파노라마 유리·7761 GTX-A·A701·도트 LED 100% 전면 노출!)
+    // V66: 배럴 차체(±1.39~1.555m)와 매끈하게 이어지는 블루 전두부 칼라 + 일체형 유선형 노즈 (흰 이마 단차 제거!)
+    const collarGeo = new THREE.ExtrudeGeometry(barrelShape, { depth: 0.72, bevelEnabled: false, curveSegments: 10 });
+    collarGeo.translate(0, 0, -10.35);
+    car.add(new THREE.Mesh(collarGeo, mats.blueEnd));
+
     const cabNose = new THREE.Mesh(
-      new THREE.BoxGeometry(3.04, 3.04, 1.46),
-      [mats.blueEnd, mats.blueEnd, mats.roof, mats.dark, mats.blueEnd, mats.front]
+      new THREE.BoxGeometry(2.86, 2.94, 1.38),
+      [mats.blueEnd, mats.blueEnd, mats.blueEnd, mats.dark, mats.blueEnd, mats.front]
     );
-    cabNose.position.set(0, 2.16, -10.22);
-    cabNose.rotation.x = 0.14;
+    cabNose.position.set(0, 2.30, -10.32);
+    cabNose.rotation.x = 0.16;
     car.add(cabNose);
 
-    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (IMG_0832!)
+    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (배럴 경사 밀착!)
     const cabSideGlass = new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.18, metalness: 0.4 });
     const cabMagMat = new THREE.MeshBasicMaterial({ color: 0xB83B8E });
     for (const sx of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.86), cabSideGlass);
-      sw.position.set(sx * 1.53, 2.52, -10.12);
+      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.78), cabSideGlass);
+      sw.position.set(sx * 1.445, 2.52, -10.16);
       sw.rotation.y = sx * Math.PI * 0.5;
       car.add(sw);
       const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.11), cabMagMat);
-      sm.position.set(sx * 1.535, 2.02, -10.12);
+      sm.position.set(sx * 1.45, 2.04, -10.16);
       sm.rotation.y = sx * Math.PI * 0.5;
       car.add(sm);
     }
@@ -1140,7 +1195,7 @@ export function createWorld(canvas, profile) {
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
         const dm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 2.24, 1.48), doorLeafMat);
-        dm.position.set(sideSgn * 1.55, 2.12, dz);
+        dm.position.set(sideSgn * 1.545, 2.12, dz);
         car.add(dm);
       }
     }
@@ -1169,11 +1224,11 @@ export function createWorld(canvas, profile) {
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
         const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.24), openIntMat);
-        rec.position.set(sideSgn * 1.532, 2.12, dz);
+        rec.position.set(sideSgn * 1.525, 2.12, dz);
         rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         pCar.add(rec);
         const dm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 2.24, 1.48), doorLeafMat);
-        dm.position.set(sideSgn * 1.55, 2.12, dz);
+        dm.position.set(sideSgn * 1.545, 2.12, dz);
         dm.userData.baseZ = dz;
         pCar.add(dm);
         // V27: playerCar는 Y축 180도 회전(rotation.y = Math.PI)이므로 로컬 -X가 화면 왼쪽(상대식), +X가 오른쪽(수서 섬식)!

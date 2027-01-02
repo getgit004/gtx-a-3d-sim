@@ -847,11 +847,7 @@ export function createGtxDoorLeafTexture() {
   g.fillStyle = mg;
   g.fillRect(14, 10, 228, 30);
 
-  // 양개형(2짝) 도어 중앙 고무 실링선
-  g.fillStyle = '#2c3540';
-  g.fillRect(124, 40, 8, 454);
-  g.fillStyle = 'rgba(255,255,255,0.4)';
-  g.fillRect(121, 40, 2, 454);
+  // V66: 실차(IMG_0875) 단개형(1짝) 플러그 도어 — 중앙 세로 줄 완전 제거!
 
   // 좌·우 도어 하단 미세 음영 & 하단 은색 슬라이딩 레일 트랙
   g.fillStyle = '#9aa5b4';
@@ -861,17 +857,14 @@ export function createGtxDoorLeafTexture() {
 
   // 옆 객실 창문과 수평 일치하는 단일/양개 라운드 코너 반사 유리창 (고무 패킹 + 객실 조명!)
   g.fillStyle = '#1f2937';
-  g.beginPath(); g.roundRect(80, 108, 96, 178, 20); g.fill();
+  g.beginPath(); g.roundRect(84, 112, 88, 172, 18); g.fill();
   const wg = g.createLinearGradient(80, 114, 176, 280);
   wg.addColorStop(0, 'rgba(220,242,255,0.82)');
   wg.addColorStop(0.38, 'rgba(104,162,210,0.58)');
   wg.addColorStop(0.78, 'rgba(30,54,78,0.88)');
   wg.addColorStop(1, 'rgba(18,32,46,0.94)');
   g.fillStyle = wg;
-  g.beginPath(); g.roundRect(88, 116, 80, 162, 14); g.fill();
-  // 유리창 중앙 고무 분리바
-  g.fillStyle = '#1e293b';
-  g.fillRect(125, 108, 6, 178);
+  g.beginPath(); g.roundRect(92, 120, 72, 156, 13); g.fill();
   // 대각선 유리 하이라이트 반사
   g.strokeStyle = 'rgba(255,255,255,0.34)';
   g.lineWidth = 6;
