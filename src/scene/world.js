@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=68';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=69';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=68';
+} from './textures.js?v=69';
 
 
 
@@ -1201,10 +1201,9 @@ export function createWorld(canvas, profile) {
 
   // V57: 교행열차 & 내 열차 공용 3D GTX-A 출입문 재질/좌표
   // V67: 차체와 똑같이 허리(y=2.05m)에서 꺾여 밀착되는 단개형 경사 플러그 도어 지오메트리!
-  const buildAngledDoorGeo = (sideSgn) => {
+  const buildAngledDoorGeo = (sideSgn, xOff = 0.036) => {
     const yD = [1.02, 2.05, 3.24];
     const zH = 0.74;
-    const xOff = 0.036;
     const pos = [];
     const uv = [];
     const idx = [];
@@ -1230,8 +1229,10 @@ export function createWorld(canvas, profile) {
     sharpGeo.computeVertexNormals();
     return sharpGeo;
   };
-  const angledDoorGeoR = buildAngledDoorGeo(1);
-  const angledDoorGeoL = buildAngledDoorGeo(-1);
+  const angledDoorGeoR = buildAngledDoorGeo(1, 0.036);
+  const angledDoorGeoL = buildAngledDoorGeo(-1, 0.036);
+  const angledRecGeoR = buildAngledDoorGeo(1, 0.012);
+  const angledRecGeoL = buildAngledDoorGeo(-1, 0.012);
   const doorTex = createGtxDoorLeafTexture();
   const doorLeafMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.28, metalness: 0.16, emissive: 0x1c242e, emissiveIntensity: 0.32, side: THREE.DoubleSide });
   const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
@@ -1272,9 +1273,8 @@ export function createWorld(canvas, profile) {
     const pCar = buildSingleCar(i === 0, trainMats);
     for (const sideSgn of [1, -1]) {
       for (const dz of doorCentersZ) {
-        const rec = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.24), openIntMat);
-        rec.position.set(sideSgn * 1.525, 2.12, dz);
-        rec.rotation.y = sideSgn > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        const rec = new THREE.Mesh(sideSgn > 0 ? angledRecGeoR : angledRecGeoL, openIntMat);
+        rec.position.set(0, 0, dz);
         pCar.add(rec);
         const dm = new THREE.Mesh(sideSgn > 0 ? angledDoorGeoR : angledDoorGeoL, doorLeafMat);
         dm.position.set(0, 0, dz);
