@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=56';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=57';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=56';
+} from './textures.js?v=57';
 
 
 
@@ -1123,9 +1123,30 @@ export function createWorld(canvas, profile) {
     dark: new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.45, roughness: 0.65 })
   };
 
+  // V57: 교행열차 & 내 열차 공용 3D GTX-A 출입문 재질/좌표
+  const extDoorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 });
+  const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xB83B8E, roughness: 0.35 });
+  const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.32, emissive: 0x20262e, emissiveIntensity: 0.35 });
+  const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
+  const doorCentersZ = [-4.825, 0.0, 4.825];
+
   const oncomingCars = [];
   for (let i = 0; i < 8; i++) {
     const car = buildSingleCar(i === 0, trainMats);
+    // V57: 교행열차 8량 양옆에도 실제 3D GTX-A 출입문 3짝씩 장착!
+    for (const sideSgn of [1, -1]) {
+      for (const dz of doorCentersZ) {
+        const dm = new THREE.Group();
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.16, 1.48), doorLeafMat);
+        dm.add(leaf);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 1.40), doorTrimMat);
+        bar.position.set(sideSgn * 0.01, 0.96, 0); dm.add(bar);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.86, 0.72), extDoorMat);
+        win.position.set(sideSgn * 0.01, 0.18, 0); dm.add(win);
+        dm.position.set(sideSgn * 1.56, 2.26, dz);
+        car.add(dm);
+      }
+    }
     const ob1 = buildGtxBogie(); ob1.position.set(0, 0, 5.8); car.add(ob1);
     const ob2 = buildGtxBogie(); ob2.position.set(0, 0, -5.8); car.add(ob2);
     if (i === 1 || i === 5) { const pt = buildSingleArmPantograph(); pt.position.set(0, 0, -6.8); car.add(pt); }
@@ -1142,15 +1163,10 @@ export function createWorld(canvas, profile) {
     oncomingCars.push(car);
   }
 
-  // V12: 내 열차 4량 외부 편성 (열차 밖 시점 전용!)
+  // V12/V22: 내 열차 8량 외부 편성 (열차 밖 시점 전용!)
   const playerCars = [];
   const playerDoorMeshesL = [];
   const playerDoorMeshesR = [];
-  const extDoorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 });
-  const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xB83B8E, roughness: 0.35 });
-  const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
-  // V22: 진짜 8량 풀편성 (TC1-M1-M2-T1-T2-M3-M4-TC2) + 2D 텍스처 문 좌표와 1px 오차 없이 정렬!
-  const doorCentersZ = [-4.825, 0.0, 4.825];
   for (let i = 0; i < 8; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
     for (const sideSgn of [1, -1]) {
