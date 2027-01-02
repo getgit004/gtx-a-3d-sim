@@ -383,7 +383,20 @@ export class RailSound {
 
   resetPos(z = 0) { this.lastJoint = z; }
 
-  // V51: iOS Safari 완벽 호환 동기식 한/영 TTS 정차 안내방송 (setTimeout 제거!)
+  // V53: iOS Safari 자동 안내방송용 무음 워밍업 (출발 버튼 클릭 시 1회 호출)
+  unlockTTS() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      const synth = window.speechSynthesis;
+      if (synth.resume) synth.resume();
+      const u = new SpeechSynthesisUtterance('');
+      u.volume = 0;
+      u.lang = 'ko-KR';
+      synth.speak(u);
+    } catch {}
+  }
+
+  // V53: 부드럽고 자연스러운 톤(볼륨 0.56, 속도 0.90) + iOS 동기식 한/영 GTX-A 안내방송
   playAnnouncement(st) {
     this.init();
     if (!st || this.muted) return;
@@ -415,21 +428,25 @@ export class RailSound {
       synth.cancel();
       if (synth.resume) synth.resume();
       const voices = synth.getVoices ? synth.getVoices() : [];
-      const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
-      const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+      const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko') && /yuna|sora|enhanced|premium|natural/i.test(v.name || ''))
+        || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
+      const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en') && /samantha|ava|enhanced|premium|natural/i.test(v.name || ''))
+        || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-us'))
+        || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
 
-      // iOS Safari에서는 사용자 클릭 동기 컨텍스트에서 바로 speak()를 큐잉해야 재생됨!
       const uKo = new SpeechSynthesisUtterance(koText);
       uKo.lang = 'ko-KR';
       if (koVoice) uKo.voice = koVoice;
-      uKo.rate = 0.96;
-      uKo.pitch = 1.0;
+      uKo.volume = 0.56;
+      uKo.rate = 0.90;
+      uKo.pitch = 0.98;
 
       const uEn = new SpeechSynthesisUtterance(enText);
       uEn.lang = 'en-US';
       if (enVoice) uEn.voice = enVoice;
-      uEn.rate = 0.94;
-      uEn.pitch = 1.0;
+      uEn.volume = 0.54;
+      uEn.rate = 0.89;
+      uEn.pitch = 0.99;
 
       synth.speak(uKo);
       synth.speak(uEn);
