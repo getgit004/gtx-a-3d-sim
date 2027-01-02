@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=49';
-import { TrainPhysics } from './physics/trainPhysics.js?v=49';
-import { RailSound } from './audio/sound.js?v=49';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=49';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=50';
+import { TrainPhysics } from './physics/trainPhysics.js?v=50';
+import { RailSound } from './audio/sound.js?v=50';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=50';
 
 const $ = (id) => document.getElementById(id);
 
@@ -235,6 +235,7 @@ function startGame() {
   state.chimedFor = -1;
   state.doorRatio = 0;
   state.activeDoorSt = null;
+  state.announcedIds = new Set();
   state.oncoming = null;
   state.nextOncTimer = 14 + Math.random() * 10;
   sound.resetPos(0);
@@ -372,6 +373,13 @@ function loop(ts) {
     }
     const ns = getNextStop();
     if (ns) {
+      if (!state.announcedIds) state.announcedIds = new Set();
+      const _distAnn = ns.st.z - physics.z;
+      if (_distAnn <= 450 && _distAnn > 80 && physics.speed > 15 && !state.announcedIds.has(ns.st.id)) {
+        state.announcedIds.add(ns.st.id);
+        sound.playAnnouncement(ns.st);
+        toast(`안내방송 · 이번 역은 ${ns.st.name}역`);
+      }
       const rem = ns.st.z - physics.z;
       if (rem < 520 && rem > 460 && state.chimedFor !== ns.idx) {
         state.chimedFor = ns.idx;

@@ -382,4 +382,46 @@ export class RailSound {
   }
 
   resetPos(z = 0) { this.lastJoint = z; }
+
+  // V50: 실제 GTX-A 스타일 한/영 TTS 정차 안내방송 (수서역 오른쪽 / 나머지 왼쪽 + 환승 노선!)
+  playAnnouncement(st) {
+    this.init();
+    if (!st || this.muted) return;
+    this.playChime();
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try { window.speechSynthesis.cancel(); } catch {}
+    const isRight = st.id === 'suseo';
+    const sideKo = isRight ? '오른쪽' : '왼쪽';
+    const sideEn = isRight ? 'right' : 'left';
+    const isTerm = st.id === 'dongtan';
+    const trKo = (st.transfers && st.transfers.length)
+      ? ' ' + st.transfers.map((t) => t.l + '호선').join(', ').replace('경의호선', '경의중앙선').replace('서해호선', '서해선').replace('수인호선', '수인분당선').replace('경강호선', '경강선').replace('공항호선', '공항철도').replace('KTX호선', 'KTX').replace('SRT호선', 'SRT') + ' 열차로 갈아타실 수 있습니다.'
+      : '';
+    const koText = isTerm
+      ? `이번 역은 우리 열차의 종착역인 ${st.name}, ${st.name}역입니다. 내리실 문은 ${sideKo}입니다. 안녕히 가십시오.`
+      : `이번 역은 ${st.name}, ${st.name}역입니다. 내리실 문은 ${sideKo}입니다.${trKo}`;
+    const enText = isTerm
+      ? `This is ${st.en}, the final stop. The doors are on your ${sideEn}. Thank you for riding GTX-A.`
+      : `This stop is ${st.en}. The doors are on your ${sideEn}.`;
+
+    setTimeout(() => {
+      if (this.muted || !('speechSynthesis' in window)) return;
+      try {
+        const uKo = new SpeechSynthesisUtterance(koText);
+        uKo.lang = 'ko-KR';
+        uKo.rate = 0.98;
+        uKo.pitch = 1.02;
+        uKo.onend = () => {
+          if (this.muted) return;
+          try {
+            const uEn = new SpeechSynthesisUtterance(enText);
+            uEn.lang = 'en-US';
+            uEn.rate = 0.96;
+            window.speechSynthesis.speak(uEn);
+          } catch {}
+        };
+        window.speechSynthesis.speak(uKo);
+      } catch {}
+    }, 780);
+  }
 }
