@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=64';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=65';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=64';
+} from './textures.js?v=65';
 
 
 
@@ -247,16 +247,19 @@ function buildSingleCar(isFront, mats) {
     car.add(bellows);
   }
 
-  // V29: 실차(IMG_0832) 매끈한 평지붕 + 좌우 둥근 숄더 크라운 (이상한 반원 타원 물체 100% 제거!)
-  const roofCenter = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.16, 19.32), mats.roof);
-  roofCenter.position.set(0, 3.84, 0);
-  car.add(roofCenter);
-  for (const sx of [-1, 1]) {
-    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 19.32), mats.roof);
-    shoulder.position.set(sx * 1.35, 3.79, 0);
-    shoulder.rotation.z = sx * -0.26;
-    car.add(shoulder);
-  }
+  // V65: 실차(IMG_0871) EMU-180 상부경사형(유선형 테이퍼 지붕 크라운) — ExtrudeGeometry Z축 전장 19.32m!
+  const crownShape = new THREE.Shape();
+  crownShape.moveTo(-1.53, 3.58);
+  crownShape.lineTo(-1.53, 3.68);
+  crownShape.quadraticCurveTo(-1.46, 3.88, -1.16, 3.96);
+  crownShape.quadraticCurveTo(0, 4.04, 1.16, 3.96);
+  crownShape.quadraticCurveTo(1.46, 3.88, 1.53, 3.68);
+  crownShape.lineTo(1.53, 3.58);
+  crownShape.closePath();
+  const crownGeo = new THREE.ExtrudeGeometry(crownShape, { depth: 19.32, bevelEnabled: false, curveSegments: 10 });
+  crownGeo.translate(0, 0, -9.66);
+  const crownMesh = new THREE.Mesh(crownGeo, mats.roof);
+  car.add(crownMesh);
 
   // V25: 실차(IMG_0820) 메탈릭 실버 공조(HVAC) 포드 + 다크 루버 환기구 슬릿!
   const hvacMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.28, emissive: 0x202830, emissiveIntensity: 0.22 });
