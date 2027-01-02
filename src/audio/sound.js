@@ -139,12 +139,13 @@ export class RailSound {
     this.windG.gain.setTargetAtTime(wVol, now, 0.15);
     this.windF.frequency.setTargetAtTime(220, now, 0.25);
     // V49: 40km/h 이상부터 180km/h까지 부드럽게 커지는 '쉬익~' 고속 풍절음
-    const aNorm = Math.max(0, (v - 38) / 142);
-    const aVol = Math.min(0.070, aNorm * aNorm * 0.068);
+    // V59: 바닷가 파도소리('쏴아~') 제거 -> 얇고 깔끔한 고속 공기 스침음 (1400~2200Hz, 최대 0.024)
+    const aNorm = Math.max(0, (v - 45) / 135);
+    const aVol = Math.min(0.024, aNorm * aNorm * 0.022);
     if (this.aeroG) {
-      this.aeroG.gain.setTargetAtTime(aVol, now, 0.12);
-      this.aeroHP.frequency.setTargetAtTime(860 + aNorm * 380, now, 0.18);
-      this.aeroLP.frequency.setTargetAtTime(2100 + aNorm * 1100, now, 0.18);
+      this.aeroG.gain.setTargetAtTime(aVol, now, 0.16);
+      this.aeroHP.frequency.setTargetAtTime(1400 + aNorm * 220, now, 0.22);
+      this.aeroLP.frequency.setTargetAtTime(2100 + aNorm * 450, now, 0.22);
     }
 
     // V42: 도시바 VVVF-Hybrid SiC 구동음
@@ -166,7 +167,7 @@ export class RailSound {
     const sicEnv = isBraking
       ? (v < 55 ? 0.72 : Math.max(0.10, 0.72 - (v - 55) / 85))
       : (v < 32 ? 0.78 : Math.max(0.06, 0.78 - (v - 32) / 55));
-    const sicVol = active ? (0.006 + effort * 0.012) * sicEnv : 0;
+    const sicVol = active ? (0.009 + effort * 0.016) * sicEnv : 0;
     this.sicCar.frequency.setTargetAtTime(carFreq, now, 0.11);
     this.sicFilter.frequency.setTargetAtTime(1050, now, 0.12);
     this.sicG.gain.setTargetAtTime(sicVol, now, 0.10);
@@ -176,7 +177,7 @@ export class RailSound {
     const motFadeIn = Math.min(1.0, v / 18);
     const motFadeHigh = Math.max(0.20, 1.0 - v / 230);
     const motVol = active
-      ? (isBraking ? (0.002 + effort * 0.007) : (0.006 + effort * 0.016)) * motFadeIn * motFadeHigh
+      ? (isBraking ? (0.002 + effort * 0.007) : (0.009 + effort * 0.020)) * motFadeIn * motFadeHigh
       : 0;
     this.motOsc.frequency.setTargetAtTime(motFreq, now, 0.09);
     this.motHarm.frequency.setTargetAtTime(motFreq * 2.0, now, 0.09);
@@ -394,7 +395,7 @@ export class RailSound {
     try {
       this._annAudio.muted = true;
       this._annAudio.volume = 0;
-      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=58';
+      this._annAudio.src = './audio/ann_ko_kintex.mp3?v=59';
       const p = this._annAudio.play();
       if (p && p.then) {
         p.then(() => {
@@ -424,8 +425,8 @@ export class RailSound {
 
     audio.muted = false;
     audio.volume = 0.11; // 객실에 은은하게 들리는 편안한 음량!
-    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=58`;
-    const enUrl = `./audio/ann_en_${st.id}.mp3?v=58`;
+    const koUrl = `./audio/ann_ko_${st.id}.mp3?v=59`;
+    const enUrl = `./audio/ann_en_${st.id}.mp3?v=59`;
     audio.src = koUrl;
     audio.load();
 
