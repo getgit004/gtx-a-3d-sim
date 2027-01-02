@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=25';
-import { TrainPhysics } from './physics/trainPhysics.js?v=25';
-import { RailSound } from './audio/sound.js?v=25';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=25';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=26';
+import { TrainPhysics } from './physics/trainPhysics.js?v=26';
+import { RailSound } from './audio/sound.js?v=26';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=26';
 
 const $ = (id) => document.getElementById(id);
 
@@ -690,7 +690,25 @@ if (cv) {
   window.addEventListener('pointerup', () => { state.extOrbit.dragging = false; });
   cv.addEventListener('wheel', (e) => {
     if (state.cameraMode !== 2) return;
-    state.extOrbit.dist = Math.max(5.5, Math.min(44, state.extOrbit.dist + e.deltaY * 0.02));
+    state.extOrbit.dist = Math.max(6.0, Math.min(44, state.extOrbit.dist + e.deltaY * 0.02));
+  }, { passive: true });
+  // V26: 모바일 2손가락 핀치 줌 확대/축소 (전두부 근접 확인 가능!)
+  let pinchStartDist = 0;
+  let pinchStartOrbit = 18;
+  cv.addEventListener('touchstart', (e) => {
+    if (state.cameraMode !== 2 || e.touches.length !== 2) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchStartDist = Math.hypot(dx, dy);
+    pinchStartOrbit = state.extOrbit.dist;
+  }, { passive: true });
+  cv.addEventListener('touchmove', (e) => {
+    if (state.cameraMode !== 2 || e.touches.length !== 2 || pinchStartDist <= 10) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const curDist = Math.hypot(dx, dy);
+    const scale = pinchStartDist / Math.max(10, curDist);
+    state.extOrbit.dist = Math.max(6.0, Math.min(44, pinchStartOrbit * scale));
   }, { passive: true });
 }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=25';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=26';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -16,7 +16,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=25';
+} from './textures.js?v=26';
 
 
 
@@ -212,7 +212,7 @@ function buildSingleCar(isFront, mats) {
   // V25: 실차(IMG_0820) 메탈릭 실버 공조(HVAC) 포드 + 다크 루버 환기구 슬릿!
   const hvacMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.28, emissive: 0x202830, emissiveIntensity: 0.22 });
   const louverMat = new THREE.MeshStandardMaterial({ color: 0x28313d, roughness: 0.65 });
-  for (const az of [-4.6, 4.6]) {
+  for (const az of [2.4]) {
     const pod = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.22, 4.4), hvacMat);
     pod.position.set(0, 3.96, az);
     car.add(pod);
@@ -764,7 +764,7 @@ export function createWorld(canvas, profile) {
       stGroup.add(redLine);
 
       for (let dz = zCenter - 88; dz <= zCenter + 88; dz += 13.5) {
-        const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.65, 10.8), psdFixedMat);
+        const fixed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.68, 11.4), psdFixedMat);
         fixed.position.set(sideCfg.x, 2.45, dz);
         stGroup.add(fixed);
 
@@ -891,7 +891,7 @@ export function createWorld(canvas, profile) {
   const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xB83B8E, roughness: 0.35 });
   const openIntMat = new THREE.MeshBasicMaterial({ map: createOpenDoorInteriorTexture() });
   // V22: 진짜 8량 풀편성 (TC1-M1-M2-T1-T2-M3-M4-TC2) + 2D 텍스처 문 좌표와 1px 오차 없이 정렬!
-  const doorCentersZ = [-4.22, 0.36, 4.94];
+  const doorCentersZ = [-4.825, 0.0, 4.825];
   for (let i = 0; i < 8; i++) {
     const pCar = buildSingleCar(i === 0, trainMats);
     for (const sideSgn of [1, -1]) {

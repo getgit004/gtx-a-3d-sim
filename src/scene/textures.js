@@ -291,7 +291,7 @@ export function createGtxSideTexture() {
   g.restore();
 
   // V25: 실차(IMG_0820)처럼 출입문 사이 2개씩 짝지어진 라운드 코너 다크 창문!
-  const winPairs = [[126, 48], [182, 48], [344, 54], [406, 54], [574, 54], [636, 54], [818, 46], [872, 46]];
+  const winPairs = [[132, 60], [336, 62], [412, 62], [586, 62], [662, 62], [832, 60]];
   for (const [wx, ww] of winPairs) {
     g.fillStyle = '#18202c';
     g.beginPath(); g.roundRect(wx, 64, ww, 76, 8); g.fill();
