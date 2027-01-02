@@ -255,37 +255,57 @@ export function createGtxSideTexture() {
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
 
-  // 깨끗한 화이트 차체 베이스
-  g.fillStyle = '#f4f7fa';
+  // 깨끗한 화이트 차체 베이스 (IMG_0820 실차 톤!)
+  g.fillStyle = '#eff4f8';
   g.fillRect(0, 0, 1024, 256);
 
-  // 양끝 스카이블루 포인트 (0..110, 914..1024)
-  g.fillStyle = '#2496DF';
-  g.fillRect(0, 0, 110, 256);
-  g.fillRect(914, 0, 110, 256);
+  // 양끝 GTX-A 블루 포인트 (페리윙클-스카이블루)
+  g.fillStyle = '#5c8ec8';
+  g.fillRect(0, 0, 96, 256);
+  g.fillRect(928, 0, 96, 256);
 
-  // 다이아몬드 그라데이션 줄무늬
-  g.fillStyle = 'rgba(36, 150, 223, 0.32)';
-  for (let y = 18; y < 238; y += 18) {
-    g.fillRect(110, y, 16, 6);
-    g.fillRect(898, y, 16, 6);
+  // 아이코닉 다이아몬드 하프톤 그라데이션 (IMG_0820/0821!)
+  for (let col = 0; col < 10; col++) {
+    const sz = Math.max(1.8, 7.2 - col * 0.58);
+    g.fillStyle = `rgba(92, 142, 200, ${(0.88 - col * 0.08).toFixed(2)})`;
+    for (let row = 0; row < 16; row++) {
+      const oy = row * 16 + (col % 2) * 8;
+      // 좌측
+      const lx = 102 + col * 10;
+      g.save(); g.translate(lx, oy); g.rotate(Math.PI * 0.25);
+      g.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); g.restore();
+      // 우측
+      const rx = 922 - col * 10;
+      g.save(); g.translate(rx, oy); g.rotate(Math.PI * 0.25);
+      g.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); g.restore();
+    }
   }
 
-  // V23: 2D 가짜 문 삭제 -> 3D 실체 슬라이드 문짝만 단독 표시 (이중문/어긋남 0%!)
+  // 세로 화이트 GTX-A 로고 포인트
+  g.save();
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.font = '900 22px Pretendard, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.translate(48, 128); g.rotate(-Math.PI * 0.5);
+  g.fillText('GTX-A', 0, 0);
+  g.restore();
 
-  // 측면 창문 4개 (출입문과 20px 이상 완벽 분리!)
-  const wins = [[128, 98], [346, 116], [582, 116], [818, 78]];
-  for (const [wx, ww] of wins) {
-    g.fillStyle = '#1b2430';
-    g.fillRect(wx, 60, ww, 78);
-    // 내부 조명 + 스카이블루 시트 실루엣 (밖에서 객실 안이 보이게!)
-    const wg = g.createLinearGradient(0, 64, 0, 134);
-    wg.addColorStop(0, 'rgba(255,253,240,0.85)');
-    wg.addColorStop(0.55, 'rgba(186,216,245,0.52)');
-    wg.addColorStop(1, 'rgba(56,140,210,0.65)');
+  // V25: 실차(IMG_0820)처럼 출입문 사이 2개씩 짝지어진 라운드 코너 다크 창문!
+  const winPairs = [[126, 48], [182, 48], [344, 54], [406, 54], [574, 54], [636, 54], [818, 46], [872, 46]];
+  for (const [wx, ww] of winPairs) {
+    g.fillStyle = '#18202c';
+    g.beginPath(); g.roundRect(wx, 64, ww, 76, 8); g.fill();
+    const wg = g.createLinearGradient(0, 68, 0, 134);
+    wg.addColorStop(0, 'rgba(255,253,242,0.88)');
+    wg.addColorStop(0.5, 'rgba(186,216,245,0.50)');
+    wg.addColorStop(1, 'rgba(56,140,210,0.68)');
     g.fillStyle = wg;
-    g.fillRect(wx + 5, 65, ww - 10, 68);
+    g.beginPath(); g.roundRect(wx + 5, 69, ww - 10, 66, 5); g.fill();
   }
+
+  // 하단 미세 셔틀라인
+  g.fillStyle = 'rgba(15, 23, 42, 0.14)';
+  g.fillRect(0, 238, 1024, 6);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

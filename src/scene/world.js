@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=24';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=25';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -16,7 +16,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=24';
+} from './textures.js?v=25';
 
 
 
@@ -199,21 +199,33 @@ function buildSingleCar(isFront, mats) {
     car.add(bellows);
   }
 
-  // V23: 둥근 유선형 아치 루프 크라운 (장난감 각진 박스 탈피!)
+  // V25: Z축(차체 길이 19.32m) 기준 낮고 매끈한 유선형 아치 루프! (IMG_0818 식빵 버그 수정!)
   const archRoof = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.54, 1.54, 19.32, 16, 1, false, 0, Math.PI),
+    new THREE.CylinderGeometry(1.525, 1.525, 19.32, 16, 1, false, 0, Math.PI),
     mats.roof
   );
-  archRoof.rotation.z = Math.PI * 0.5;
-  archRoof.rotation.y = Math.PI * 0.5;
-  archRoof.scale.set(1.0, 0.34, 1.0);
-  archRoof.position.set(0, 3.74, 0);
+  archRoof.rotation.x = Math.PI * 0.5;
+  archRoof.scale.set(1.0, 1.0, 0.14);
+  archRoof.position.set(0, 3.76, 0);
   car.add(archRoof);
-  // 유선형 저상 공조(HVAC) 슈라우드 커버
+
+  // V25: 실차(IMG_0820) 메탈릭 실버 공조(HVAC) 포드 + 다크 루버 환기구 슬릿!
+  const hvacMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.28, emissive: 0x202830, emissiveIntensity: 0.22 });
+  const louverMat = new THREE.MeshStandardMaterial({ color: 0x28313d, roughness: 0.65 });
   for (const az of [-4.6, 4.6]) {
-    const ac = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.24, 4.6), mats.roof);
-    ac.position.set(0, 4.14, az);
-    car.add(ac);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.22, 4.4), hvacMat);
+    pod.position.set(0, 3.96, az);
+    car.add(pod);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 4.42, 12, 1, false, 0, Math.PI), hvacMat);
+    cap.rotation.x = Math.PI * 0.5;
+    cap.scale.set(1.0, 1.0, 0.22);
+    cap.position.set(0, 4.06, az);
+    car.add(cap);
+    for (const lx of [-0.62, 0.62]) {
+      const lv = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 3.4), louverMat);
+      lv.position.set(lx, 4.22, az);
+      car.add(lv);
+    }
   }
 
   // 하부 대차/스커트
@@ -223,14 +235,26 @@ function buildSingleCar(isFront, mats) {
   car.add(underEq);
 
   if (isFront) {
-    // 차체(z=-9.65)에 100% 밀착되는 깔끔한 유선형 경사 노즈콘 (축 틀어짐 제로!)
+    // V25: 실차(IMG_0820) 곡면 유선형 전두부 (경사 블랙 유리창 + 둥근 루프 브로우 + 좌우 범퍼 치크!)
     const noseBody = new THREE.Mesh(
-      new THREE.BoxGeometry(3.04, 3.05, 1.55),
+      new THREE.BoxGeometry(3.04, 2.95, 1.48),
       [mats.blueEnd, mats.blueEnd, mats.roof, mats.dark, mats.blueEnd, mats.front]
     );
-    noseBody.position.set(0, 2.08, -10.35);
-    noseBody.rotation.x = 0.14;
+    noseBody.position.set(0, 2.06, -10.28);
+    noseBody.rotation.x = 0.22;
     car.add(noseBody);
+    const noseBrow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.48, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      mats.blueEnd
+    );
+    noseBrow.scale.set(1.02, 0.38, 1.15);
+    noseBrow.position.set(0, 3.32, -9.85);
+    car.add(noseBrow);
+    for (const bx of [-1.05, 1.05]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.58), mats.blueEnd);
+      cheek.position.set(bx, 0.94, -11.05);
+      car.add(cheek);
+    }
 
     // 하부 회색 범퍼 스커트 + 중앙 밀착식 자동연결기
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.56, 1.25), mats.dark);
@@ -835,7 +859,7 @@ export function createWorld(canvas, profile) {
   const trainMats = {
     front: new THREE.MeshStandardMaterial({ map: createGtxFrontTexture('A019'), metalness: 0.22, roughness: 0.32, emissive: 0x162432, emissiveIntensity: 0.45 }),
     side: new THREE.MeshStandardMaterial({ map: createGtxSideTexture(), metalness: 0.18, roughness: 0.34, emissive: 0x222933, emissiveIntensity: 0.42 }),
-    blueEnd: new THREE.MeshStandardMaterial({ color: 0x2496DF, metalness: 0.18, roughness: 0.32, emissive: 0x0f3b5c, emissiveIntensity: 0.45 }),
+    blueEnd: new THREE.MeshStandardMaterial({ color: 0x5c8ec8, metalness: 0.18, roughness: 0.32, emissive: 0x0f3b5c, emissiveIntensity: 0.45 }),
     roof: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.15, roughness: 0.45, emissive: 0x262c34, emissiveIntensity: 0.35 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.45, roughness: 0.65 })
   };
