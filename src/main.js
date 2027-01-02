@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=51';
-import { TrainPhysics } from './physics/trainPhysics.js?v=51';
-import { RailSound } from './audio/sound.js?v=51';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=51';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=52';
+import { TrainPhysics } from './physics/trainPhysics.js?v=52';
+import { RailSound } from './audio/sound.js?v=52';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=52';
 
 const $ = (id) => document.getElementById(id);
 
@@ -498,7 +498,12 @@ $('btnDoor').onclick = toggleDoors;
 $('btnLight').onclick = () => { state.headlightOn = !state.headlightOn; $('btnLight').classList.toggle('active', state.headlightOn); };
 $('btnAtc').onclick = () => { physics.atcOn = !physics.atcOn; $('btnAtc').classList.toggle('active', physics.atcOn); };
 if ($('btnAto')) $('btnAto').onclick = () => { state.atoOn = !state.atoOn; $('btnAto').classList.toggle('active', state.atoOn); $('btnAto').textContent = state.atoOn ? 'ATO ON' : 'ATO'; toast(state.atoOn ? 'ATO 자동운전 ON' : 'ATO 자동운전 해제 (수동)'); };
-$('btnChime').onclick = () => { sound.playChime(); toast('안내방송 차임 송출'); };
+$('btnChime').onclick = () => {
+  const ns = getNextStop();
+  const target = ns ? ns.st : (state.stations.find((s) => Math.abs(s.z - physics.z) <= 80) || GTX_A_STATIONS[1]);
+  sound.playAnnouncement(target);
+  toast(`안내방송 · 이번 역은 ${target.name}역`);
+};
 const CAM_NAMES = ['운전실', '객실 안', '열차 밖'];
 $('btnCam').onclick = () => { state.cameraMode = (state.cameraMode + 1) % 3; $('btnCam').textContent = CAM_NAMES[state.cameraMode]; $('cabOverlay').classList.toggle('hidden', state.cameraMode !== 0); };
 $('btnSound').onclick = () => { sound.init(); sound.setMuted(!sound.muted); $('btnSound').textContent = sound.muted ? '🔇' : '🔊'; };
