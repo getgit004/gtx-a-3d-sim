@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=39';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=40';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=39';
+} from './textures.js?v=40';
 
 
 
@@ -786,6 +786,13 @@ export function createWorld(canvas, profile) {
       const nextSt = stIdx < GTX_A_STATIONS.length - 1 ? GTX_A_STATIONS[stIdx + 1] : null;
       const doors = [];
       const sPlatMat = new THREE.MeshStandardMaterial({ map: createGraniteTileTexture(), roughness: 0.38, metalness: 0.14 });
+      // V40: 수서역 선로/노반 하부 전체 콘크리트 바닥판 (검은 빈 공간 완전 밀폐!)
+      const subFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(18.2, 0.32, len + 8),
+        new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.92, metalness: 0.05 })
+      );
+      subFloor.position.set(MID, -0.24, zCenter);
+      stGroup.add(subFloor);
       const islFloor = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.36, len), sPlatMat);
       islFloor.position.set(MID, 1.04, zCenter); stGroup.add(islFloor);
 
