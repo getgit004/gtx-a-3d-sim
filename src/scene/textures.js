@@ -271,22 +271,7 @@ export function createGtxSideTexture() {
     g.fillRect(898, y, 16, 6);
   }
 
-  // 광폭 단문 출입문 3개 (겹침 제로: 246..326, 482..562, 718..798!)
-  for (const dx of [246, 482, 718]) {
-    g.fillStyle = '#e6ebf0';
-    g.fillRect(dx, 26, 80, 224);
-    g.strokeStyle = '#64748b'; g.lineWidth = 3;
-    g.strokeRect(dx, 26, 80, 224);
-    g.fillStyle = '#B83B8E';
-    g.fillRect(dx + 3, 26, 74, 15);
-    // 출입문 유리창 + 내부 밝은 실루엣
-    g.fillStyle = '#1e293b';
-    g.fillRect(dx + 16, 60, 48, 88);
-    g.fillStyle = 'rgba(226,240,255,0.42)';
-    g.fillRect(dx + 20, 64, 40, 80);
-    g.fillStyle = '#38bdf8';
-    g.fillRect(dx + 20, 122, 40, 18); // 스카이블루 시트 암시
-  }
+  // V23: 2D 가짜 문 삭제 -> 3D 실체 슬라이드 문짝만 단독 표시 (이중문/어긋남 0%!)
 
   // 측면 창문 4개 (출입문과 20px 이상 완벽 분리!)
   const wins = [[128, 98], [346, 116], [582, 116], [818, 78]];

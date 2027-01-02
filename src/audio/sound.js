@@ -179,17 +179,64 @@ export class RailSound {
     this.init();
     if (!this.ready || this.muted) return;
     const now = this.ctx.currentTime;
-    const o = this.ctx.createOscillator();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(opening ? 880 : 660, now);
-    o.frequency.setValueAtTime(opening ? 1046 : 523, now + 0.18);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.09, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-    o.connect(g).connect(this.master);
-    o.start(now);
-    o.stop(now + 0.42);
-    this.playBrakeHiss(0.6);
+    if (opening) {
+      // 열림: 밝은 안내 차임(띵~동) -> 기밀 락 해제 -> 부드러운 플러그인 모터 슬라이드
+      const chime = [[784, 0.0, 0.22], [1046.5, 0.16, 0.36]];
+      for (const [freq, dt, dur] of chime) {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, now + dt);
+        g.gain.setValueAtTime(0.001, now + dt);
+        g.gain.linearRampToValueAtTime(0.10, now + dt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dt + dur);
+        o.connect(g).connect(this.master);
+        o.start(now + dt); o.stop(now + dt + dur + 0.02);
+      }
+      // 전기 슬라이드 모터음 (저음 허밍)
+      const m = this.ctx.createOscillator();
+      const mg = this.ctx.createGain();
+      m.type = 'triangle';
+      m.frequency.setValueAtTime(110, now + 0.26);
+      m.frequency.linearRampToValueAtTime(175, now + 0.68);
+      m.frequency.linearRampToValueAtTime(125, now + 1.15);
+      mg.gain.setValueAtTime(0.001, now + 0.26);
+      mg.gain.linearRampToValueAtTime(0.05, now + 0.38);
+      mg.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+      m.connect(mg).connect(this.master);
+      m.start(now + 0.26); m.stop(now + 1.28);
+    } else {
+      // 닫힘: 경고음(띠-띠-띠) -> 슬라이드 모터 -> 기밀 락 '쿵'
+      for (let k = 0; k < 3; k++) {
+        const t0 = now + k * 0.22;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(1046.5, t0);
+        g.gain.setValueAtTime(0.07, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+        o.connect(g).connect(this.master);
+        o.start(t0); o.stop(t0 + 0.16);
+      }
+      const m = this.ctx.createOscillator();
+      const mg = this.ctx.createGain();
+      m.type = 'triangle';
+      m.frequency.setValueAtTime(175, now + 0.55);
+      m.frequency.linearRampToValueAtTime(115, now + 1.38);
+      mg.gain.setValueAtTime(0.001, now + 0.55);
+      mg.gain.linearRampToValueAtTime(0.05, now + 0.68);
+      mg.gain.exponentialRampToValueAtTime(0.001, now + 1.48);
+      m.connect(mg).connect(this.master);
+      m.start(now + 0.55); m.stop(now + 1.5);
+      // 플러그인 기밀 락 쿵!
+      const th = this.ctx.createOscillator();
+      const tg = this.ctx.createGain();
+      th.type = 'sine';
+      th.frequency.setValueAtTime(88, now + 1.46);
+      th.frequency.exponentialRampToValueAtTime(42, now + 1.62);
+      tg.gain.setValueAtTime(0.11, now + 1.46);
+      tg.gain.exponentialRampToValueAtTime(0.001, now + 1.66);
+      th.connect(tg).connect(this.master);
+      th.start(now + 1.46); th.stop(now + 1.68);
+    }
   }
 
   playWarning() {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=22';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES } from '../data/gtxa.js?v=23';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -16,7 +16,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=22';
+} from './textures.js?v=23';
 
 
 
@@ -199,10 +199,20 @@ function buildSingleCar(isFront, mats) {
     car.add(bellows);
   }
 
-  // 지붕 공조기(HVAC) & 기밀 배기유닛
+  // V23: 둥근 유선형 아치 루프 크라운 (장난감 각진 박스 탈피!)
+  const archRoof = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.54, 1.54, 19.32, 16, 1, false, 0, Math.PI),
+    mats.roof
+  );
+  archRoof.rotation.z = Math.PI * 0.5;
+  archRoof.rotation.y = Math.PI * 0.5;
+  archRoof.scale.set(1.0, 0.34, 1.0);
+  archRoof.position.set(0, 3.74, 0);
+  car.add(archRoof);
+  // 유선형 저상 공조(HVAC) 슈라우드 커버
   for (const az of [-4.6, 4.6]) {
-    const ac = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.36, 4.8), mats.roof);
-    ac.position.set(0, 3.92, az);
+    const ac = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.24, 4.6), mats.roof);
+    ac.position.set(0, 4.14, az);
     car.add(ac);
   }
 
@@ -471,7 +481,7 @@ export function createWorld(canvas, profile) {
   const insRibMat = new THREE.MeshStandardMaterial({ color: 0x3f3c3a, roughness: 0.55, metalness: 0.15 });
   const armClampMat = new THREE.MeshStandardMaterial({ color: 0xb8bdc2, roughness: 0.35, metalness: 0.72 });
   const catInsInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 8), insRibMat, tunnelSteps.length * 2);
-  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.09, 0.14), armClampMat, tunnelSteps.length * 2);
+  const catClampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 0.10, 0.12), armClampMat, tunnelSteps.length * 2);
   let cii = 0;
   for (let k = 0; k < tunnelSteps.length; k++) {
     const z = tunnelSteps[k];

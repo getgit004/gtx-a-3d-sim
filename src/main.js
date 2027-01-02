@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=22';
-import { TrainPhysics } from './physics/trainPhysics.js?v=22';
-import { RailSound } from './audio/sound.js?v=22';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=22';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=23';
+import { TrainPhysics } from './physics/trainPhysics.js?v=23';
+import { RailSound } from './audio/sound.js?v=23';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=23';
 
 const $ = (id) => document.getElementById(id);
 
