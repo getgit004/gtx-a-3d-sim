@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=38';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=39';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=38';
+} from './textures.js?v=39';
 
 
 
@@ -483,7 +483,10 @@ export function createWorld(canvas, profile) {
       const s = profile.sample(z);
       const alcove = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.2, 2.2), alcoveMat);
       const _afl = getSuseoFlare(z);
-      alcove.position.set(s.x + OPP - 4.35 - _afl, s.y + 1.9, z);
+      const _arx = 6.35 + _afl * 1.25, _ary = 6.35 + _afl * 0.16;
+      const _ady = (1.9 - 3.05) / _ary;
+      const _aWall = _arx * Math.sqrt(Math.max(0.05, 1 - _ady * _ady)) - 0.16;
+      alcove.position.set(s.x + MID - _aWall, s.y + 1.9, z);
       scene.add(alcove);
     }
     if (span.end >= 14600) {
@@ -667,7 +670,12 @@ export function createWorld(canvas, profile) {
     const z = tunnelSteps[k];
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
-    for (const [lat, rotY] of [[3.62, Math.PI * 0.5], [OPP - 3.62, -Math.PI * 0.5]]) {
+    const _cfl = getSuseoFlare(z);
+    const _crx = 6.35 + _cfl * 1.25, _cry = 6.35 + _cfl * 0.16;
+    const _cdy = (1.52 - 3.05) / _cry;
+    const _cWall = _crx * Math.sqrt(Math.max(0.05, 1 - _cdy * _cdy)) - 0.22;
+    for (const [_sgn, rotY] of [[1, Math.PI * 0.5], [-1, -Math.PI * 0.5]]) {
+      const lat = MID + _sgn * _cWall;
       dummy.position.set(s.x + nx * lat, s.y + 1.52, z + nz * lat);
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(0, s.yaw + rotY, 0);
@@ -676,7 +684,8 @@ export function createWorld(canvas, profile) {
     }
     if (k > 6 && k % 36 === 0 && ggi < gGlowCount) {
       // 실제 터널 옆면 벽걸이형 블록 신호기 (~650m 간격, 기둥 없음!)
-      const wallLat = 3.28;
+      const _sdy = (3.45 - 3.05) / _cry;
+      const wallLat = MID + (_crx * Math.sqrt(Math.max(0.05, 1 - _sdy * _sdy)) - 0.55);
       const sigX = s.x + nx * wallLat;
       const sigZ = z + nz * wallLat;
       const sigGroup = new THREE.Group();
