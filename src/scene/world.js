@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=33';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=34';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=33';
+} from './textures.js?v=34';
 
 
 
@@ -143,6 +143,51 @@ export function buildTrackProfile() {
       };
     }
   };
+}
+
+
+function buildFlaredTunnelGeometry(profile, startZ, endZ, stepM = 14, radialSegs = 16, baseRx = 6.35, baseRy = 6.35) {
+  const MID = GTX_A_SPEC.oppositeTrackOffset * 0.5;
+  const zs = [];
+  for (let z = startZ; z < endZ; z += stepM) zs.push(z);
+  zs.push(endZ);
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const ring = radialSegs + 1;
+  for (let i = 0; i < zs.length; i++) {
+    const z = zs[i];
+    const s = profile.sample(z);
+    const fl = getSuseoFlare(z);
+    const rx = baseRx + fl * 1.25;
+    const ry = baseRy + fl * 0.16;
+    const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    const cx = s.x + nx * MID;
+    const cz = z + nz * MID;
+    const cy = s.y + 3.05;
+    const v = (z - startZ) / 14.0;
+    for (let j = 0; j <= radialSegs; j++) {
+      const a = (j / radialSegs) * Math.PI * 2;
+      const lx = Math.cos(a) * rx;
+      const ly = Math.sin(a) * ry;
+      positions.push(cx + nx * lx, cy + ly, cz + nz * lx);
+      uvs.push(j / radialSegs, v);
+    }
+    if (i > 0) {
+      const rowA = (i - 1) * ring;
+      const rowB = i * ring;
+      for (let j = 0; j < radialSegs; j++) {
+        indices.push(rowA + j, rowB + j, rowA + j + 1);
+        indices.push(rowA + j + 1, rowB + j, rowB + j + 1);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function buildTrackRibbon(profile, stepM, halfWidth, heightOffset, latOffset = 0, uvMeters = 3.2) {
@@ -349,10 +394,13 @@ export function createWorld(canvas, profile) {
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
     for (const tc of [0, OPP]) {
-      const _fl = tc === 0 ? getSuseoFlare(z) : -getSuseoFlare(z);
+      const _sgn = tc === 0 ? 1 : -1;
+      const _fl = _sgn * getSuseoFlare(z);
+      const _dFl = _sgn * (getSuseoFlare(z + 2) - getSuseoFlare(z - 2)) / 4;
+      const _flYaw = Math.atan(_dFl);
       tDummy.position.set(s.x + nx * (tc + _fl), s.y + 0.045, z + nz * (tc + _fl));
       tDummy.rotation.order = 'YXZ';
-      tDummy.rotation.set(-s.pitch, s.yaw, 0);
+      tDummy.rotation.set(-s.pitch, s.yaw + _flYaw, 0);
       tDummy.updateMatrix();
       tieInst.setMatrixAt(ti++, tDummy.matrix);
       for (const rs of [-0.72, 0.72]) {
@@ -402,22 +450,15 @@ export function createWorld(canvas, profile) {
   if (TRACK_LENGTH > cursorZ + 24) tunnelSpans.push({ start: cursorZ, end: TRACK_LENGTH });
 
   for (const span of tunnelSpans) {
-    const pts = [];
-    for (let z = span.start; z <= span.end; z += 18) {
-      const s = profile.sample(z);
-      pts.push(new THREE.Vector3(s.x + MID, s.y + 3.05, z));
-    }
-    if (pts.length < 2) continue;
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const segs = Math.max(4, Math.floor((span.end - span.start) / 20));
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 6.35, 14, false), natmMat));
+    scene.add(new THREE.Mesh(buildFlaredTunnelGeometry(profile, span.start, span.end, 14, 16, 6.35, 6.35), natmMat));
     // V20: 터널 전용 아치형 피난연결통로(IMG_0806) & 고속선(수서~동탄 z>=14600) 중앙 트러스 지지대(IMG_0805!)
     const alcoveMat = new THREE.MeshBasicMaterial({ color: 0xdfe6ee });
     const trussMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.25 });
     for (let z = span.start + 120; z < span.end - 80; z += 260) {
       const s = profile.sample(z);
       const alcove = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.2, 2.2), alcoveMat);
-      alcove.position.set(s.x + OPP - 4.35, s.y + 1.9, z);
+      const _afl = getSuseoFlare(z);
+      alcove.position.set(s.x + OPP - 4.35 - _afl, s.y + 1.9, z);
       scene.add(alcove);
     }
     if (span.end >= 14600) {
@@ -427,7 +468,8 @@ export function createWorld(canvas, profile) {
         dropL.position.set(s.x + MID - 0.14, s.y + 5.75, z); scene.add(dropL);
         const dropR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.08), trussMat);
         dropR.position.set(s.x + MID + 0.14, s.y + 5.75, z); scene.add(dropR);
-        const xArm = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.06, 0.06), trussMat);
+        const _tfl = getSuseoFlare(z);
+        const xArm = new THREE.Mesh(new THREE.BoxGeometry(4.45 + _tfl * 2, 0.06, 0.06), trussMat);
         xArm.position.set(s.x + MID, s.y + 5.18, z); scene.add(xArm);
       }
     }
@@ -484,7 +526,8 @@ export function createWorld(canvas, profile) {
     const z = tunnelSteps[k];
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
-    for (const lat of [4.10, OPP - 4.10]) {
+    const _wfl = getSuseoFlare(z);
+    for (const lat of [4.10 + _wfl, OPP - 4.10 - _wfl]) {
       dummy.position.set(s.x + nx * lat, s.y + 2.45, z + nz * lat);
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(-s.pitch, s.yaw, 0);
@@ -502,9 +545,10 @@ export function createWorld(canvas, profile) {
         hazardInst.setMatrixAt(hi++, dummy.matrix);
       }
     }
-    // 각 선로 정중앙(0, OPP) 강체전차선 수직 행거 (터널 천장 직결!)
+    // 각 선로 정중앙(0, OPP) 강체전차선 수직 행거 (터널 천장 직결 + 수서 S자 확폭 추종!)
     for (const tc of [0, OPP]) {
-      dummy.position.set(s.x + nx * tc, s.y + 5.78, z + nz * tc);
+      const _cfl = tc === 0 ? _wfl : -_wfl;
+      dummy.position.set(s.x + nx * (tc + _cfl), s.y + 5.78, z + nz * (tc + _cfl));
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(Math.PI * 0.5, s.yaw, 0); // 길이 2.2m 축을 수직으로 -> y=5.18..6.38 연결!
       dummy.updateMatrix();
@@ -526,15 +570,17 @@ export function createWorld(canvas, profile) {
     const z = tunnelSteps[k];
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    const _ifl = getSuseoFlare(z);
     for (const tc of [0, OPP]) {
       const sign = tc === 0 ? 1 : -1;
-      dummy.position.set(s.x + nx * (tc + sign * 0.42), s.y + 5.42, z + nz * (tc + sign * 0.42));
+      const _tcF = tc + sign * _ifl;
+      dummy.position.set(s.x + nx * (_tcF + sign * 0.42), s.y + 5.42, z + nz * (_tcF + sign * 0.42));
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(0, s.yaw, sign * 1.15);
       dummy.updateMatrix();
       catInsInst.setMatrixAt(cii, dummy.matrix);
 
-      dummy.position.set(s.x + nx * (tc + sign * 0.16), s.y + 5.26, z + nz * (tc + sign * 0.16));
+      dummy.position.set(s.x + nx * (_tcF + sign * 0.16), s.y + 5.26, z + nz * (_tcF + sign * 0.16));
       dummy.rotation.set(0, s.yaw, 0);
       dummy.updateMatrix();
       catClampInst.setMatrixAt(cii++, dummy.matrix);
@@ -608,6 +654,13 @@ export function createWorld(canvas, profile) {
     const z = ribSteps[r];
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
+    if (getSuseoFlare(z) > 0.15) {
+      dummy.scale.set(0, 0, 0);
+      dummy.updateMatrix();
+      ribInst.setMatrixAt(r, dummy.matrix);
+      dummy.scale.set(1, 1, 1);
+      continue;
+    }
     dummy.position.set(s.x + nx * MID, s.y + 2.35, z + nz * MID);
     dummy.rotation.order = 'YXZ';
     dummy.rotation.set(0, s.yaw, -0.23);
