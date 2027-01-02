@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=23';
-import { TrainPhysics } from './physics/trainPhysics.js?v=23';
-import { RailSound } from './audio/sound.js?v=23';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=23';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=24';
+import { TrainPhysics } from './physics/trainPhysics.js?v=24';
+import { RailSound } from './audio/sound.js?v=24';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=24';
 
 const $ = (id) => document.getElementById(id);
 
@@ -702,7 +702,7 @@ function populateStationSelects() {
     if (!el) continue;
     el.innerHTML = '';
     GTX_A_STATIONS.forEach((st, idx) => {
-      if (!st.stop) return;
+      if (!st.stop && idx !== 0) return;
       const opt = document.createElement('option');
       opt.value = String(idx);
       opt.textContent = `${st.code} ${st.name} (${(st.z / 1000).toFixed(1)}km)`;
