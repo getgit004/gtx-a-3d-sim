@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=70';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=71';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -18,7 +18,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=70';
+} from './textures.js?v=71';
 
 
 
@@ -334,51 +334,82 @@ function buildSingleCar(isFront, mats) {
   car.add(underEq);
 
   if (isFront) {
-    // V68: 깍두기 BoxGeometry & 삐져나온 칼라 완전 폐기 -> 배럴 단면에서 매끈하게 이어지는 유선형 테이퍼 전두부 (IMG_0875!)
-    const noseShape = new THREE.Shape();
-    // Side profile (x = +z offset from -9.65, y = height) extruded along car width!
-    // Actually extrude barrelShape FORWARD with subtle taper? Cleaner: lofted 3-slice aerodynamic nose shell!
-    const zBack = -9.65;
-    const zFront = -11.05;
-    const noseBevelShape = new THREE.Shape();
-    noseBevelShape.moveTo(-1.38, 1.00);
-    noseBevelShape.lineTo(1.38, 1.00);
-    noseBevelShape.lineTo(1.50, 2.05);
-    noseBevelShape.lineTo(1.35, 3.74);
-    noseBevelShape.quadraticCurveTo(0, 4.00, -1.35, 3.74);
-    noseBevelShape.lineTo(-1.50, 2.05);
-    noseBevelShape.closePath();
-    const noseBodyGeo = new THREE.ExtrudeGeometry(noseBevelShape, {
-      depth: 1.05,
-      bevelEnabled: true,
-      bevelThickness: 0.34,
-      bevelSize: 0.05,
-      bevelSegments: 4,
-      curveSegments: 12
-    });
-    noseBodyGeo.translate(0, 0, zBack - 1.05);
-    car.add(new THREE.Mesh(noseBodyGeo, mats.blueEnd));
+    // V71: IMG_0883 실차 정측면 사진 1:1 트레이싱 — 진짜 총알형 유선형 GTX-A 전두부!
+    // Side-profile in (u = forward distance from -9.65m, v = height y) extruded symmetrically across car width!
+    const sideProfile = new THREE.Shape();
+    sideProfile.moveTo(0.0, 0.96);
+    sideProfile.lineTo(0.0, 3.96);
+    // 완만한 지붕 곡선 -> 둥근 이마 -> 유선형 전면 유리 경사 (IMG_0883!)
+    sideProfile.quadraticCurveTo(0.85, 3.96, 1.42, 3.55);
+    sideProfile.quadraticCurveTo(1.98, 3.05, 2.38, 2.02);
+    // 살짝 불룩한 하단 턱(Nosecone) -> 부드럽게 말려 들어감
+    sideProfile.quadraticCurveTo(2.58, 1.48, 2.34, 1.00);
+    sideProfile.lineTo(0.0, 0.96);
+    sideProfile.closePath();
 
-    // V70: 전면 유리 마스크(7761 GTX-A · 파노라마 유리 · A701 · 도트 LED) 100% 전면 노출!
-    const frontMaskGeo = new THREE.PlaneGeometry(2.68, 2.68);
+    const sideNoseGeo = new THREE.ExtrudeGeometry(sideProfile, {
+      depth: 2.74,
+      bevelEnabled: true,
+      bevelThickness: 0.14,
+      bevelSize: 0.04,
+      bevelSegments: 5,
+      curveSegments: 16
+    });
+    // ExtrudeGeometry는 Z방향(0..2.74)으로 늘어나므로:
+    // +X(u: 앞으로) -> -Z방향(rotateY(+Math.PI/2)), Z폭 -> X폭(-1.37..+1.37)으로 중앙 정렬!
+    sideNoseGeo.translate(0, 0, -1.37);
+    sideNoseGeo.rotateY(Math.PI * 0.5);
+    sideNoseGeo.translate(0, 0, -9.65);
+    car.add(new THREE.Mesh(sideNoseGeo, mats.blueEnd));
+
+    // 매끈한 전면 경사 유리 마스크 (7761 GTX-A · 파노라마 유리 · 와이퍼 · A701 · 도트 LED)
+    // sideProfile 경사면(u=1.42..2.38, y=3.55..2.02) 중앙(u=1.90 -> z=-11.55, y=2.76)에 기울기 맞춰 딱 밀착!
+    const frontMaskGeo = new THREE.PlaneGeometry(2.38, 2.16);
     const frontMask = new THREE.Mesh(frontMaskGeo, mats.front);
-    frontMask.position.set(0, 2.40, zFront - 0.03);
-    frontMask.rotation.set(0, Math.PI, 0);
+    frontMask.position.set(0, 2.52, -11.78);
+    frontMask.rotation.set(-0.42, Math.PI, 0);
     car.add(frontMask);
 
-    // 측면 운전실 블랙 물방울 창 + 마젠타 시그니처 라인 (베벨 바깥 ±1.56m 명확 노출!)
-    const cabSideGlass = new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.18, metalness: 0.4 });
-    const cabMagMat = new THREE.MeshBasicMaterial({ color: 0xB83B8E });
+    // IMG_0883 측면 블랙 수직 분리 밴드 + 2분할 사다리꼴 운전실 창문 + 마젠타 시그니처 띠!
+    const cabSideGlass = new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.16, metalness: 0.45 });
+    const cabFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.4 });
+    const cabMagMat = new THREE.MeshBasicMaterial({ color: 0xC8308F });
+    const cabBandShape = new THREE.Shape();
+    cabBandShape.moveTo(0.0, 2.22);
+    cabBandShape.lineTo(1.22, 2.22);
+    cabBandShape.lineTo(1.22, 2.98);
+    cabBandShape.quadraticCurveTo(0.55, 2.98, 0.25, 2.75);
+    cabBandShape.lineTo(0.0, 2.22);
+    const cabWinGeo = new THREE.ShapeGeometry(cabBandShape);
     for (const sx of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.74), cabSideGlass);
-      sw.position.set(sx * 1.558, 2.50, -10.18);
-      sw.rotation.y = sx * Math.PI * 0.5;
-      car.add(sw);
-      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.11), cabMagMat);
-      sm.position.set(sx * 1.565, 2.05, -10.18);
-      sm.rotation.y = sx * Math.PI * 0.5;
+      // 블랙 수직 분리 띠 (IMG_0883!)
+      const sep = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.78, 0.16), cabFrameMat);
+      sep.position.set(sx * 1.49, 2.38, -10.32);
+      car.add(sep);
+      // 2분할 사다리꼴 운전실 창문
+      const cw = new THREE.Mesh(cabWinGeo, cabSideGlass);
+      cw.position.set(sx * 1.505, 0.02, -10.50);
+      cw.rotation.y = sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      if (sx < 0) { cw.scale.x = -1; }
+      car.add(cw);
+      // 창문 아래 아이코닉 마젠타 띠
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 1.38), cabMagMat);
+      sm.position.set(sx * 1.515, 2.16, -11.08);
       car.add(sm);
     }
+
+    // 하단 다크 그라파이트 곡면 스커트 (IMG_0883!)
+    const skirtProfile = new THREE.Shape();
+    skirtProfile.moveTo(0.0, 0.58);
+    skirtProfile.lineTo(0.0, 1.00);
+    skirtProfile.lineTo(2.42, 1.00);
+    skirtProfile.quadraticCurveTo(2.38, 0.62, 1.88, 0.58);
+    skirtProfile.closePath();
+    const darkSkirtGeo = new THREE.ExtrudeGeometry(skirtProfile, { depth: 2.66, bevelEnabled: false, curveSegments: 8 });
+    darkSkirtGeo.translate(0, 0, -1.33);
+    darkSkirtGeo.rotateY(Math.PI * 0.5);
+    darkSkirtGeo.translate(0, 0, -9.65);
+    car.add(new THREE.Mesh(darkSkirtGeo, mats.dark));
 
     // 하단 다크 범퍼 + 블루 C-트림 좌우 고무 범퍼 팟 (IMG_0833!)
     const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.72, metalness: 0.25 });
