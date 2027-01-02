@@ -1,7 +1,7 @@
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=37';
-import { TrainPhysics } from './physics/trainPhysics.js?v=37';
-import { RailSound } from './audio/sound.js?v=37';
-import { buildTrackProfile, createWorld } from './scene/world.js?v=37';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH } from './data/gtxa.js?v=38';
+import { TrainPhysics } from './physics/trainPhysics.js?v=38';
+import { RailSound } from './audio/sound.js?v=38';
+import { buildTrackProfile, createWorld } from './scene/world.js?v=38';
 
 const $ = (id) => document.getElementById(id);
 
@@ -313,6 +313,7 @@ function loop(ts) {
   } else if (state.running && !state.paused) {
     const sample = profile.sample(physics.z);
     const { limit, over } = physics.step(dt, sample);
+    if (physics.notch !== _lastNotchUi) { _lastNotchUi = physics.notch; renderNotches(); }
     if (over && physics.t - state.lastWarn > 0.7) {
       state.lastWarn = physics.t;
       sound.playWarning();
@@ -418,11 +419,23 @@ function loop(ts) {
         // V12: BVE5 스타일 승객 쾌적도 실시간 계산!
     const notchJump = Math.abs(physics.notch - (state.lastNotch ?? 0));
     state.lastNotch = physics.notch;
-    if (notchJump >= 3) state.comfort = Math.max(0, (state.comfort ?? 100) - notchJump * 2.6);
-    if (physics.notch <= -4 && physics.speed > 15) state.comfort = Math.max(0, (state.comfort ?? 100) - 10 * dt);
-    if (over) state.comfort = Math.max(0, (state.comfort ?? 100) - 6.5 * dt);
-    if (!over && physics.notch >= -2 && physics.notch <= 3) state.comfort = Math.min(100, (state.comfort ?? 100) + 1.8 * dt);
-    const cf = Math.round(state.comfort ?? 100);
+    if (notchJump >= 3) state.comfort = Math.max(0, (state.comfort ?? 100) - notchJump * 1.4);
+    if (physics.notch <= -4 && physics.speed > 20) state.comfort = Math.max(0, (state.comfort ?? 100) - 4.2 * dt);
+    if (over) state.comfort = Math.max(0, (state.comfort ?? 100) - 2.8 * dt);
+    if (!over && physics.notch >= -3 && physics.notch <= 4) state.comfort = Math.min(100, (state.comfort ?? 100) + 2.8 * dt);
+    // 스프링-댐퍼 진자 관성 (부드럽고 유동적인 승객 움직임!)
+    const _tgtX = Math.max(-0.85, Math.min(0.85, (state.swayX || 0) * 0.55));
+    const _tgtZ = Math.max(-0.85, Math.min(0.85, -(physics.accel || 0) * 0.24));
+    state.pendX = state.pendX ?? 0; state.pendZ = state.pendZ ?? 0;
+    state.pendVx = state.pendVx ?? 0; state.pendVz = state.pendVz ?? 0;
+    const _kSp = 16.0, _cSp = 5.6;
+    const _safeDt = Math.min(0.05, dt || 0.016);
+    state.pendVx += ((_tgtX - state.pendX) * _kSp - state.pendVx * _cSp) * _safeDt;
+    state.pendVz += ((_tgtZ - state.pendZ) * _kSp - state.pendVz * _cSp) * _safeDt;
+    state.pendX += state.pendVx * _safeDt;
+    state.pendZ += state.pendVz * _safeDt;
+    state.comfortSmooth = (state.comfortSmooth ?? 100) + ((state.comfort ?? 100) - (state.comfortSmooth ?? 100)) * Math.min(1, _safeDt * 4.5);
+    const cf = Math.round(state.comfortSmooth);
     const cfEl = $('comfortVal'), cfFill = $('comfortFill'), cfTag = $('comfortTag');
     if (cfEl) cfEl.textContent = cf + '%';
     if (cfFill) {
@@ -666,8 +679,8 @@ function drawComfort3D(cf) {
   g.beginPath(); g.moveTo(cx - 34, cy + 12); g.lineTo(cx + 34, cy + 12); g.stroke();
   g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy + 24); g.stroke();
 
-  const sx = state.swayX || 0;
-  const sz = state.swayZ || 0;
+  const sx = state.pendX ?? (state.swayX || 0);
+  const sz = state.pendZ ?? (state.swayZ || 0);
   const px = Math.max(16, Math.min(w - 16, cx + sx * 20));
   const py = Math.max(18, Math.min(h - 10, cy + 4 + sz * 7));
   const col = cf >= 80 ? '#4ade80' : cf >= 55 ? '#facc15' : cf >= 30 ? '#fb923c' : '#f87171';

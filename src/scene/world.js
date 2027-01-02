@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=37';
+import { GTX_A_SPEC, GTX_A_STATIONS, TRACK_LENGTH, TRACK_SEGMENTS, TBM_ZONES, getSuseoFlare } from '../data/gtxa.js?v=38';
 import {
   createNatmConcreteTexture,
   createTbmConcreteTexture,
@@ -17,7 +17,7 @@ import {
   createPsdDoorTexture,
   createPsdFixedGlassTexture,
   createOpenDoorInteriorTexture
-} from './textures.js?v=37';
+} from './textures.js?v=38';
 
 
 
@@ -552,20 +552,32 @@ export function createWorld(canvas, profile) {
     const s = profile.sample(z);
     const nx = Math.cos(s.yaw), nz = -Math.sin(s.yaw);
     const _wfl = getSuseoFlare(z);
-    for (const lat of [4.10 + _wfl, OPP - 4.10 - _wfl]) {
-      dummy.position.set(s.x + nx * lat, s.y + 2.45, z + nz * lat);
+    const _rx = 6.35 + _wfl * 1.25;
+    const _ry = 6.35 + _wfl * 0.16;
+    const _wallAt = (yH, inset) => {
+      const dy = (yH - 3.05) / _ry;
+      return Math.max(2.0, _rx * Math.sqrt(Math.max(0.05, 1 - dy * dy)) - inset);
+    };
+    const _lampR = _wallAt(2.45, 0.14);
+    const _greenR = _wallAt(1.85, 0.16);
+    const _hazR = _wallAt(2.95, 0.16);
+    for (const _sgn of [1, -1]) {
+      const latLamp = MID + _sgn * _lampR;
+      dummy.position.set(s.x + nx * latLamp, s.y + 2.45, z + nz * latLamp);
       dummy.rotation.order = 'YXZ';
       dummy.rotation.set(-s.pitch, s.yaw, 0);
       dummy.updateMatrix();
       lampInst.setMatrixAt(li++, dummy.matrix);
 
       if (k % 2 === 0 && gi < greenInst.count) {
-        dummy.position.set(s.x + nx * (lat * 0.92), s.y + 1.85, z + nz * (lat * 0.92));
+        const latG = MID + _sgn * _greenR;
+        dummy.position.set(s.x + nx * latG, s.y + 1.85, z + nz * latG);
         dummy.updateMatrix();
         greenInst.setMatrixAt(gi++, dummy.matrix);
       }
       if (k % 3 === 0 && hi < hazardInst.count) {
-        dummy.position.set(s.x + nx * (lat * 0.88), s.y + 2.95, z + nz * (lat * 0.88));
+        const latH = MID + _sgn * _hazR;
+        dummy.position.set(s.x + nx * latH, s.y + 2.95, z + nz * latH);
         dummy.updateMatrix();
         hazardInst.setMatrixAt(hi++, dummy.matrix);
       }
