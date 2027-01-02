@@ -126,6 +126,7 @@ export class RailSound {
   setMuted(m) {
     this.muted = !!m;
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.38, this.ctx.currentTime, 0.05);
+    if (this.muted && this._annAudio) { try { this._annAudio.pause(); } catch {} }
   }
 
   update(speed, notch, z) {
@@ -383,73 +384,46 @@ export class RailSound {
 
   resetPos(z = 0) { this.lastJoint = z; }
 
-  // V53: iOS Safari 자동 안내방송용 무음 워밍업 (출발 버튼 클릭 시 1회 호출)
+  // V54: iOS Safari/인앱 완벽 호환 실제 사람 목소리 MP3 안내방송 엔진 (기계음 TTS 완전 교체!)
   unlockTTS() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof Audio === 'undefined') return;
+    if (!this._annAudio) {
+      this._annAudio = new Audio();
+      this._annAudio.preload = 'auto';
+      this._annAudio.volume = 0.42;
+    }
     try {
-      const synth = window.speechSynthesis;
-      if (synth.resume) synth.resume();
-      const u = new SpeechSynthesisUtterance('');
-      u.volume = 0;
-      u.lang = 'ko-KR';
-      synth.speak(u);
+      // 출발 클릭 시 오디오 엘리먼트 1회 잠금 해제
+      this._annAudio.src = './audio/ann_kintex.mp3?v=54';
+      const p = this._annAudio.play();
+      if (p && p.then) {
+        p.then(() => { this._annAudio.pause(); this._annAudio.currentTime = 0; }).catch(() => {});
+      }
     } catch {}
   }
 
-  // V53: 부드럽고 자연스러운 톤(볼륨 0.56, 속도 0.90) + iOS 동기식 한/영 GTX-A 안내방송
   playAnnouncement(st) {
     this.init();
     if (!st || this.muted) return;
     this.playChime();
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const isRight = st.id === 'suseo';
-    const sideKo = isRight ? '오른쪽' : '왼쪽';
-    const sideEn = isRight ? 'right' : 'left';
-    const isTerm = st.id === 'dongtan';
-    const trKo = (st.transfers && st.transfers.length)
-      ? ' ' + st.transfers.map((t) => t.l + '호선').join(', ')
-          .replace('경의호선', '경의중앙선')
-          .replace('서해호선', '서해선')
-          .replace('수인호선', '수인분당선')
-          .replace('경강호선', '경강선')
-          .replace('공항호선', '공항철도')
-          .replace('KTX호선', 'KTX')
-          .replace('SRT호선', 'SRT') + ' 열차로 갈아타실 수 있습니다.'
-      : '';
-    const koText = isTerm
-      ? `이번 역은 우리 열차의 종착역인 ${st.name}, ${st.name}역입니다. 내리실 문은 ${sideKo}입니다. 안녕히 가십시오.`
-      : `이번 역은 ${st.name}, ${st.name}역입니다. 내리실 문은 ${sideKo}입니다.${trKo}`;
-    const enText = isTerm
-      ? `This station is ${st.en}, ${st.en} station, the final stop. The doors are on your ${sideEn}.`
-      : `This station is ${st.en}, ${st.en} station. The doors are on your ${sideEn}.`;
+    if (typeof Audio === 'undefined') return;
+    if (!this._annAudio) {
+      this._annAudio = new Audio();
+      this._annAudio.preload = 'auto';
+    }
+    const audio = this._annAudio;
+    audio.volume = 0.42; // 객실에 은은하게 들리는 편안한 음량!
+    if (this._annTimer) clearTimeout(this._annTimer);
+    try { audio.pause(); audio.currentTime = 0; } catch {}
 
-    try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      if (synth.resume) synth.resume();
-      const voices = synth.getVoices ? synth.getVoices() : [];
-      const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko') && /yuna|sora|enhanced|premium|natural/i.test(v.name || ''))
-        || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
-      const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en') && /samantha|ava|enhanced|premium|natural/i.test(v.name || ''))
-        || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-us'))
-        || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
-
-      const uKo = new SpeechSynthesisUtterance(koText);
-      uKo.lang = 'ko-KR';
-      if (koVoice) uKo.voice = koVoice;
-      uKo.volume = 0.56;
-      uKo.rate = 0.90;
-      uKo.pitch = 0.98;
-
-      const uEn = new SpeechSynthesisUtterance(enText);
-      uEn.lang = 'en-US';
-      if (enVoice) uEn.voice = enVoice;
-      uEn.volume = 0.54;
-      uEn.rate = 0.89;
-      uEn.pitch = 0.99;
-
-      synth.speak(uKo);
-      synth.speak(uEn);
-    } catch {}
+    const url = `./audio/ann_${st.id}.mp3?v=54`;
+    audio.src = url;
+    audio.load();
+    this._annTimer = setTimeout(() => {
+      if (this.muted) return;
+      audio.volume = 0.42;
+      const p = audio.play();
+      if (p && p.catch) p.catch(() => {});
+    }, 680);
   }
 }
