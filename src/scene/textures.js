@@ -1,40 +1,34 @@
 import * as THREE from 'three';
 
-/**
- * 실제 GTX-A NATM 아치형 콘크리트 라이닝 텍스처 (IMG_0745/0746 철도경제 실사 톤!)
- * - 올리브·차콜 그레이 콘크리트 + 수직 타설 줄눈 + 상부 그을음/누수 얼룩
- */
 export function createNatmConcreteTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  g.fillStyle = '#4e534c';
+  g.fillStyle = '#4a5049';
   g.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 11000; i++) {
-    const v = 56 + Math.floor(Math.random() * 42);
+  for (let i = 0; i < 12000; i++) {
+    const v = 52 + Math.floor(Math.random() * 44);
     g.fillStyle = `rgb(${v + 1},${v + 3},${v - 2})`;
     g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
   }
 
-  // 상·하단 짙은 습기/그을음 얼룩
   for (let x = 0; x < 512; x += 64) {
     const grd = g.createLinearGradient(0, 0, 0, 512);
-    grd.addColorStop(0, 'rgba(22,25,21,0.42)');
-    grd.addColorStop(0.5, 'rgba(65,70,62,0.06)');
-    grd.addColorStop(1, 'rgba(20,23,20,0.48)');
+    grd.addColorStop(0, 'rgba(18,21,18,0.52)');
+    grd.addColorStop(0.5, 'rgba(72,78,68,0.05)');
+    grd.addColorStop(1, 'rgba(16,19,17,0.56)');
     g.fillStyle = grd;
-    g.fillRect(x, 0, 22, 512);
+    g.fillRect(x, 0, 24, 512);
   }
 
-  // 타설 구획 줄눈
-  g.strokeStyle = 'rgba(24,27,23,0.75)';
+  g.strokeStyle = 'rgba(20,23,20,0.82)';
   g.lineWidth = 4;
   for (let x = 0; x <= 512; x += 128) {
     g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke();
   }
-  g.strokeStyle = 'rgba(30,33,28,0.45)';
+  g.strokeStyle = 'rgba(28,32,27,0.5)';
   g.lineWidth = 2;
   for (let y = 0; y <= 512; y += 256) {
     g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
@@ -47,28 +41,26 @@ export function createNatmConcreteTexture() {
   return tex;
 }
 
-/**
- * 한강 하저 Shield TBM 프리캐스트 원형 세그먼트 텍스처
- */
 export function createTbmConcreteTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#474c54';
+  g.fillStyle = '#444a52';
   g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 7500; i++) {
-    const v = 54 + Math.floor(Math.random() * 36);
-    g.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
+  for (let i = 0; i < 8500; i++) {
+    const v = 50 + Math.floor(Math.random() * 40);
+    g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
     g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
   }
-  g.strokeStyle = '#1d2128';
+  g.strokeStyle = '#181c22';
   g.lineWidth = 6;
   for (let x = 0; x <= 512; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
   for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
-  g.fillStyle = '#14171d';
-  for (let y = 32; y < 512; y += 128) {
-    for (let x = 32; x < 512; x += 64) {
-      g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#0f1216';
+  for (let y = 24; y < 512; y += 128) {
+    for (let x = 24; x < 512; x += 64) {
+      g.beginPath(); g.arc(x, y, 5.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x + 18, y + 80, 4.5, 0, Math.PI * 2); g.fill();
     }
   }
   const tex = new THREE.CanvasTexture(c);
@@ -78,45 +70,33 @@ export function createTbmConcreteTexture() {
   return tex;
 }
 
-/**
- * 실제 GTX-A 벽면 조명 삼각형 빛줄기(라이트 콘) 텍스처 (IMG_0745/0746!)
- */
 export function createWallLightConeTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-
   g.clearRect(0, 0, 256, 256);
-  const grd = g.createRadialGradient(128, 36, 4, 128, 118, 140);
-  grd.addColorStop(0.0, 'rgba(255, 253, 232, 0.95)');
-  grd.addColorStop(0.22, 'rgba(242, 244, 214, 0.55)');
-  grd.addColorStop(0.55, 'rgba(185, 196, 168, 0.16)');
+  const grd = g.createRadialGradient(128, 34, 4, 128, 120, 142);
+  grd.addColorStop(0.0, 'rgba(255, 253, 232, 0.96)');
+  grd.addColorStop(0.24, 'rgba(242, 244, 214, 0.56)');
+  grd.addColorStop(0.58, 'rgba(185, 196, 168, 0.16)');
   grd.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-
   g.fillStyle = grd;
   g.beginPath();
-  g.moveTo(116, 20);
-  g.lineTo(140, 20);
-  g.lineTo(250, 256);
-  g.lineTo(6, 256);
+  g.moveTo(114, 18); g.lineTo(142, 18); g.lineTo(252, 256); g.lineTo(4, 256);
   g.closePath();
   g.fill();
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/**
- * 터널 상부 녹색 유도등/신호등 글로우 텍스처
- */
 export function createGreenGlowTexture() {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 128;
   const g = c.getContext('2d');
   const grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grd.addColorStop(0, 'rgba(180, 255, 200, 1)');
-  grd.addColorStop(0.25, 'rgba(34, 224, 110, 0.78)');
+  grd.addColorStop(0, 'rgba(190, 255, 210, 1)');
+  grd.addColorStop(0.25, 'rgba(34, 224, 110, 0.80)');
   grd.addColorStop(0.6, 'rgba(16, 185, 85, 0.22)');
   grd.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grd;
@@ -126,44 +106,39 @@ export function createGreenGlowTexture() {
   return tex;
 }
 
-/**
- * 실제 GTX-A 콘크리트 슬래브 궤도 (IMG_0745 실사 대비 톤: 어두운 배수로 + 선명한 침목)
- */
 export function createSlabTrackTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  g.fillStyle = '#5c605c';
+  g.fillStyle = '#585d59';
   g.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 8000; i++) {
-    const v = 68 + Math.floor(Math.random() * 40);
+  for (let i = 0; i < 9000; i++) {
+    const v = 64 + Math.floor(Math.random() * 42);
     g.fillStyle = `rgb(${v + 1},${v + 2},${v - 1})`;
     g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
   }
 
-  // 중앙 배수 홈 (어둡게 깊이감!)
-  g.fillStyle = '#242724';
-  g.fillRect(224, 0, 64, 512);
-  g.fillStyle = '#151715';
+  g.fillStyle = '#202421';
+  g.fillRect(222, 0, 68, 512);
+  g.fillStyle = '#121513';
   g.fillRect(238, 0, 36, 512);
 
-  // PC 침목 패널 & 팬드롤 체결 패드
   for (let y = 0; y < 512; y += 128) {
-    g.fillStyle = '#6f746f';
-    g.fillRect(16, y + 14, 202, 94);
-    g.fillRect(294, y + 14, 202, 94);
-    g.strokeStyle = '#1d201d';
+    g.fillStyle = '#717772';
+    g.fillRect(14, y + 14, 204, 94);
+    g.fillRect(294, y + 14, 204, 94);
+    g.strokeStyle = '#191c19';
     g.lineWidth = 7;
     g.beginPath(); g.moveTo(0, y + 2); g.lineTo(512, y + 2); g.stroke();
 
     for (const rx of [102, 384]) {
-      g.fillStyle = '#121518';
-      g.fillRect(rx - 14, y + 30, 54, 62);
-      g.fillStyle = '#474f56';
-      g.fillRect(rx - 28, y + 46, 16, 28);
-      g.fillRect(rx + 36, y + 46, 16, 28);
+      g.fillStyle = '#101316';
+      g.fillRect(rx - 16, y + 28, 58, 66);
+      g.fillStyle = '#525b64';
+      g.fillRect(rx - 30, y + 45, 16, 30);
+      g.fillRect(rx + 38, y + 45, 16, 30);
     }
   }
 
@@ -174,19 +149,16 @@ export function createSlabTrackTexture() {
   return tex;
 }
 
-/**
- * 연신내역 스타일 우드 루버 천장 텍스처 (IMG_0743!)
- */
 export function createWoodCeilingTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#332b24';
+  g.fillStyle = '#2f2720';
   g.fillRect(0, 0, 512, 512);
   for (let x = 0; x < 512; x += 32) {
-    g.fillStyle = '#8b7355';
+    g.fillStyle = '#92795a';
     g.fillRect(x + 4, 0, 18, 512);
-    g.fillStyle = '#6f5a42';
+    g.fillStyle = '#68533b';
     g.fillRect(x + 22, 0, 4, 512);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -201,20 +173,17 @@ export function createGtxFrontTexture() {
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
 
-  // V29: 실차(IMG_0831/0832/0833) 블루 차체 색 (#3c88d6)
   g.fillStyle = '#3c88d6';
   g.fillRect(0, 0, 512, 512);
 
-  // 상단/하단 입체 광택 그라데이션
   const bg = g.createLinearGradient(0, 0, 0, 512);
-  bg.addColorStop(0, 'rgba(255,255,255,0.22)');
+  bg.addColorStop(0, 'rgba(255,255,255,0.24)');
   bg.addColorStop(0.55, 'rgba(255,255,255,0.0)');
-  bg.addColorStop(1, 'rgba(15,23,42,0.28)');
+  bg.addColorStop(1, 'rgba(15,23,42,0.32)');
   g.fillStyle = bg;
   g.fillRect(0, 0, 512, 512);
 
-  // IMG_0831/0833 아이코닉 블랙 전면 마스크 (둥근 사다리꼴)
-  g.fillStyle = '#0b0f16';
+  g.fillStyle = '#0a0e15';
   g.beginPath();
   g.moveTo(46, 20);
   g.quadraticCurveTo(256, 6, 466, 20);
@@ -224,7 +193,6 @@ export function createGtxFrontTexture() {
   g.closePath();
   g.fill();
 
-  // 상단 블랙 바이저 안 주황색 LED 행선 표시기 (7761 GTX-A!)
   g.fillStyle = '#290d06';
   g.beginPath(); g.roundRect(108, 32, 296, 52, 8); g.fill();
   g.fillStyle = '#ff6a22';
@@ -235,40 +203,36 @@ export function createGtxFrontTexture() {
   g.fillText('7761  GTX A', 256, 59);
   g.shadowBlur = 0;
 
-  // 넓은 사각 파노라마 전면 유리창 (IMG_0831/0833!)
   const glassG = g.createLinearGradient(80, 96, 432, 286);
-  glassG.addColorStop(0, '#334155');
+  glassG.addColorStop(0, '#3b4d63');
   glassG.addColorStop(0.28, '#1e293b');
-  glassG.addColorStop(0.65, '#0f172a');
-  glassG.addColorStop(1, '#263242');
+  glassG.addColorStop(0.65, '#0b1220');
+  glassG.addColorStop(1, '#2a384a');
   g.fillStyle = glassG;
   g.beginPath(); g.roundRect(74, 96, 364, 194, 12); g.fill();
-  // 유리 상단 실내 조명 반사
+
   const refG = g.createLinearGradient(0, 98, 0, 180);
-  refG.addColorStop(0, 'rgba(255,255,255,0.22)');
+  refG.addColorStop(0, 'rgba(255,255,255,0.24)');
   refG.addColorStop(1, 'rgba(255,255,255,0.0)');
   g.fillStyle = refG;
   g.beginPath(); g.roundRect(84, 102, 344, 80, 8); g.fill();
 
-  // 실차(IMG_0833) 대각선 싱글 와이퍼!
   g.strokeStyle = '#0f172a';
   g.lineWidth = 9;
   g.lineCap = 'round';
   g.beginPath(); g.moveTo(252, 288); g.lineTo(142, 134); g.stroke();
-  g.strokeStyle = '#475569';
+  g.strokeStyle = '#64748b';
   g.lineWidth = 2.5;
   g.beginPath(); g.moveTo(252, 288); g.lineTo(142, 134); g.stroke();
 
-  // 하단 가로 라이트바 (IMG_0831/0833: 좌우 도트 LED 화이트 전조등 + 안쪽 레드 미등 + 가운데 A701!)
   g.fillStyle = '#181e28';
   g.beginPath();
   g.moveTo(88, 314); g.lineTo(424, 314); g.lineTo(398, 366); g.lineTo(114, 366);
   g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(148,163,184,0.35)';
+  g.strokeStyle = 'rgba(148,163,184,0.38)';
   g.lineWidth = 1.5;
   g.stroke();
 
-  // 좌·우 도트 매트릭스 화이트 전조등
   for (const bx of [108, 344]) {
     g.fillStyle = 'rgba(255,255,255,0.28)';
     g.beginPath(); g.roundRect(bx - 4, 324, 68, 32, 6); g.fill();
@@ -279,8 +243,7 @@ export function createGtxFrontTexture() {
       }
     }
   }
-  // 안쪽 소형 레드 미등 도트 (IMG_0833 디테일!)
-  g.fillStyle = 'rgba(239,68,68,0.68)';
+  g.fillStyle = 'rgba(239,68,68,0.75)';
   for (const rx of [178, 312]) {
     for (let r = 0; r < 3; r++) {
       for (let col = 0; col < 2; col++) {
@@ -288,13 +251,11 @@ export function createGtxFrontTexture() {
       }
     }
   }
-  // 중앙 차호 A701
   g.fillStyle = '#f8fafc';
   g.font = '800 32px Pretendard, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('A701', 256, 342);
 
-  // 하단 다크 언더라인
   g.fillStyle = '#1f2937';
   g.fillRect(0, 444, 512, 68);
 
@@ -308,42 +269,40 @@ export function createGtxSideTexture() {
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
 
-  // 깨끗한 화이트 차체 베이스 (IMG_0820 실차 톤!)
   g.fillStyle = '#eff4f8';
   g.fillRect(0, 0, 1024, 256);
 
-  // 양끝 GTX-A 블루 포인트 (페리윙클-스카이블루)
   g.fillStyle = '#5c8ec8';
   g.fillRect(0, 0, 96, 256);
   g.fillRect(928, 0, 96, 256);
 
-  // 아이코닉 다이아몬드 하프톤 그라데이션 (IMG_0820/0821!)
   for (let col = 0; col < 10; col++) {
     const sz = Math.max(1.8, 7.2 - col * 0.58);
     g.fillStyle = `rgba(92, 142, 200, ${(0.88 - col * 0.08).toFixed(2)})`;
     for (let row = 0; row < 16; row++) {
       const oy = row * 16 + (col % 2) * 8;
-      // 좌측
       const lx = 102 + col * 10;
       g.save(); g.translate(lx, oy); g.rotate(Math.PI * 0.25);
       g.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); g.restore();
-      // 우측
       const rx = 922 - col * 10;
       g.save(); g.translate(rx, oy); g.rotate(Math.PI * 0.25);
       g.fillRect(-sz * 0.5, -sz * 0.5, sz, sz); g.restore();
     }
   }
 
-  // 세로 화이트 GTX-A 로고 포인트
   g.save();
-  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.fillStyle = 'rgba(255,255,255,0.94)';
   g.font = '900 22px Pretendard, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.translate(48, 128); g.rotate(-Math.PI * 0.5);
   g.fillText('GTX-A', 0, 0);
   g.restore();
 
-  // V25: 실차(IMG_0820)처럼 출입문 사이 2개씩 짝지어진 라운드 코너 다크 창문!
+  for (const dx of [236, 496, 746]) {
+    g.fillStyle = '#B83B8E';
+    g.fillRect(dx - 44, 16, 88, 12);
+  }
+
   const winPairs = [[132, 60], [336, 62], [412, 62], [586, 62], [662, 62], [832, 60]];
   for (const [wx, ww] of winPairs) {
     g.fillStyle = '#18202c';
@@ -356,8 +315,7 @@ export function createGtxSideTexture() {
     g.beginPath(); g.roundRect(wx + 5, 69, ww - 10, 66, 5); g.fill();
   }
 
-  // 하단 미세 셔틀라인
-  g.fillStyle = 'rgba(15, 23, 42, 0.14)';
+  g.fillStyle = 'rgba(15, 23, 42, 0.16)';
   g.fillRect(0, 238, 1024, 6);
 
   const tex = new THREE.CanvasTexture(c);
@@ -371,7 +329,6 @@ export function createStationNamePlaque(station, prevSt = null, nextSt = null) {
   const g = c.getContext('2d');
   g.clearRect(0, 0, 768, 240);
 
-  // 좌측 다크 그레이 이전역 패널 (IMG_0751!)
   g.fillStyle = '#33363b';
   g.beginPath(); g.roundRect(0, 44, 210, 144, [10, 0, 0, 10]); g.fill();
   if (prevSt) {
@@ -388,7 +345,6 @@ export function createStationNamePlaque(station, prevSt = null, nextSt = null) {
     g.fillText(prevSt.en.split(' ')[0], 105, 152);
   }
 
-  // 우측 다크 그레이 다음역 패널 (IMG_0751!)
   g.fillStyle = '#33363b';
   g.beginPath(); g.roundRect(558, 44, 210, 144, [0, 10, 10, 0]); g.fill();
   if (nextSt) {
@@ -405,28 +361,20 @@ export function createStationNamePlaque(station, prevSt = null, nextSt = null) {
     g.fillText(nextSt.en.split(' ')[0], 653, 152);
   }
 
-  // 중앙 화이트 말풍선 프레임 + 핑크-마젠타 테두리 & 꼬리 (IMG_0751!)
   g.fillStyle = '#f8fafc';
   g.strokeStyle = '#9A6292';
   g.lineWidth = 10;
   g.beginPath();
-  g.moveTo(212, 22);
-  g.lineTo(556, 22);
+  g.moveTo(212, 22); g.lineTo(556, 22);
   g.quadraticCurveTo(570, 22, 570, 36);
-  g.lineTo(570, 184);
-  g.quadraticCurveTo(570, 198, 556, 198);
-  g.lineTo(548, 198);
-  g.lineTo(568, 232); // 말풍선 꼬리!
-  g.lineTo(506, 198);
-  g.lineTo(212, 198);
-  g.quadraticCurveTo(198, 198, 198, 184);
-  g.lineTo(198, 36);
-  g.quadraticCurveTo(198, 22, 212, 22);
+  g.lineTo(570, 184); g.quadraticCurveTo(570, 198, 556, 198);
+  g.lineTo(548, 198); g.lineTo(568, 232); g.lineTo(506, 198);
+  g.lineTo(212, 198); g.quadraticCurveTo(198, 198, 198, 184);
+  g.lineTo(198, 36); g.quadraticCurveTo(198, 22, 212, 22);
   g.closePath();
   g.fill();
   g.stroke();
 
-  // 역번호 블랙 배지
   g.fillStyle = '#181a1f';
   g.beginPath(); g.roundRect(334, 42, 100, 34, 8); g.fill();
   g.fillStyle = '#ffffff';
@@ -434,7 +382,6 @@ export function createStationNamePlaque(station, prevSt = null, nextSt = null) {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(station.code, 384, 59);
 
-  // 현재 역명 (크고 선명하게!)
   g.fillStyle = '#111827';
   g.font = '900 66px Pretendard, sans-serif';
   g.fillText(station.name, 384, 120);
@@ -468,6 +415,53 @@ export function createTransferSignTexture(station) {
   g.fillText('나가는 곳', 436, 48);
   g.font = '800 28px Pretendard, sans-serif';
   g.fillText('Exit', 436, 92);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPlatformLedTexture(station, nextSt = null) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#090d14';
+  g.fillRect(0, 0, 512, 96);
+  g.strokeStyle = '#9A6292';
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, 508, 92);
+  g.fillStyle = '#38bdf8';
+  g.font = '800 24px Pretendard, sans-serif';
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(`GTX-A ${station.code}`, 18, 30);
+  g.fillStyle = '#fb923c';
+  g.font = '800 26px Pretendard, sans-serif';
+  g.fillText(nextSt ? `행선: ${nextSt.name}` : '동탄 종착', 18, 66);
+  g.fillStyle = '#4ade80';
+  g.textAlign = 'right';
+  g.font = '800 22px monospace';
+  g.fillText('8CAR · PSD', 494, 48);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createKmPostTexture(km) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f8fafc';
+  g.fillRect(0, 0, 128, 192);
+  g.fillStyle = '#2496DF';
+  g.fillRect(0, 0, 128, 44);
+  g.fillStyle = '#ffffff';
+  g.font = '900 24px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('GTX-A', 64, 23);
+  g.fillStyle = '#0f172a';
+  g.font = '900 44px monospace';
+  g.fillText(km.toFixed(1), 64, 106);
+  g.font = '700 22px sans-serif';
+  g.fillText('km', 64, 156);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -510,56 +504,37 @@ export function createHazardChevronTexture() {
   return tex;
 }
 
-/**
- * 실제 GTX-A 대곡/킨텍스역 스크린도어 텍스처 (IMG_0747 / IMG_0748!)
- */
 export function createPsdDoorTexture(doorNum = '7-2', isSliding = true) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 512;
   const g = c.getContext('2d');
-
-  // 어두운 유리 배경
   g.fillStyle = 'rgba(18, 24, 32, 0.72)';
   g.fillRect(0, 0, 256, 512);
-
-  // 유리 반사 하이라이트
   const rg = g.createLinearGradient(0, 0, 256, 280);
-  rg.addColorStop(0, 'rgba(220,235,250,0.22)');
+  rg.addColorStop(0, 'rgba(220,235,250,0.24)');
   rg.addColorStop(0.5, 'rgba(255,255,255,0.04)');
   rg.addColorStop(1, 'rgba(200,220,240,0.16)');
   g.fillStyle = rg;
   g.fillRect(14, 14, 228, 484);
-
-  // 외곽 실버 알루미늄 프레임
   g.strokeStyle = '#cbd5e1';
   g.lineWidth = 18;
   g.strokeRect(9, 9, 238, 494);
-
-  // 핑크-마젠타 수직 포인트 프레임 (IMG_0748!)
   if (isSliding) {
     g.fillStyle = '#c86da8';
     g.fillRect(0, 0, 14, 512);
   }
-
-  // 중앙 회색 안전띠 + 도어 번호
   g.fillStyle = '#9ca3af';
   g.fillRect(18, 260, 220, 42);
   g.fillStyle = '#111827';
   g.font = '800 22px sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(doorNum, 128, 281);
-
-  // 적색 비상 가로 띠 (IMG_0748!)
   g.fillStyle = '#dc2626';
   g.fillRect(18, 370, 220, 14);
-
-  // 하단 노란 발 빠짐 주의 / 무리한 승하차 금지 스티커
   if (isSliding) {
     g.fillStyle = '#facc15';
     g.fillRect(26, 424, 204, 60);
-    g.strokeStyle = '#111827';
-    g.lineWidth = 3;
+    g.strokeStyle = '#111827'; g.lineWidth = 3;
     g.strokeRect(28, 426, 200, 56);
     g.fillStyle = '#111827';
     g.font = '800 22px sans-serif';
@@ -567,58 +542,40 @@ export function createPsdDoorTexture(doorNum = '7-2', isSliding = true) {
     g.font = '700 13px sans-serif';
     g.fillText('무리한 승하차 금지', 128, 470);
   }
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/**
- * 스크린도어 고정 유리벽 전용 텍스처 (가로 늘어남/문 스티커 중복 제로!)
- */
 export function createPsdFixedGlassTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(20, 26, 34, 0.52)';
   g.fillRect(0, 0, 512, 256);
-
-  // 수직 알루미늄 멀리언 (4칸 균등 분할)
   g.fillStyle = '#cbd5e1';
-  for (let x = 0; x <= 512; x += 128) {
-    g.fillRect(x - 4, 0, 8, 256);
-  }
-  // 상단 핑크-마젠타 / 하단 실버 프레임
-  g.fillStyle = '#c86da8';
-  g.fillRect(0, 0, 512, 12);
-  g.fillStyle = '#cbd5e1';
-  g.fillRect(0, 240, 512, 16);
-  // 중앙 적색 안전선
-  g.fillStyle = '#dc2626';
-  g.fillRect(0, 178, 512, 6);
-
+  for (let x = 0; x <= 512; x += 128) g.fillRect(x - 4, 0, 8, 256);
+  g.fillStyle = '#c86da8'; g.fillRect(0, 0, 512, 12);
+  g.fillStyle = '#cbd5e1'; g.fillRect(0, 240, 512, 16);
+  g.fillStyle = '#dc2626'; g.fillRect(0, 178, 512, 6);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-
-// V11: 대곡역 승강장 화강석 타일 바닥 (IMG_0749/0750)
 export function createGraniteTileTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
   g.fillStyle = '#c8ccd0';
   g.fillRect(0, 0, 512, 512);
-  // 미세 화강석 반점
   for (let i = 0; i < 4500; i++) {
     const x = Math.random() * 512, y = Math.random() * 512;
     const v = 165 + Math.floor(Math.random() * 55);
     g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
     g.fillRect(x, y, 2, 2);
   }
-  // 타일 줄눈 (8x8)
-  g.strokeStyle = 'rgba(70,76,84,0.32)';
+  g.strokeStyle = 'rgba(70,76,84,0.34)';
   g.lineWidth = 2;
   for (let p = 0; p <= 512; p += 64) {
     g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
@@ -631,23 +588,15 @@ export function createGraniteTileTexture() {
   return tex;
 }
 
-// V11: 대곡역 금속 벽면 패널 + 노란 출구 강조벽 / 주황 소화전 (IMG_0749)
 export function createPlatformWallPanelTexture() {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = '#9aa0a6';
   g.fillRect(0, 0, 1024, 256);
-  // 세로/가로 알루미늄 복합 패널 이음선
-  g.strokeStyle = '#4f555c';
-  g.lineWidth = 3;
-  for (let x = 0; x <= 1024; x += 128) {
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke();
-  }
-  for (let y = 0; y <= 256; y += 64) {
-    g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke();
-  }
-  // 우측 노란색 '나가는 곳' 포인트 월 (IMG_0749!)
+  g.strokeStyle = '#4f555c'; g.lineWidth = 3;
+  for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+  for (let y = 0; y <= 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
   g.fillStyle = '#eab308';
   g.fillRect(790, 0, 175, 256);
   g.fillStyle = '#18181b';
@@ -656,38 +605,31 @@ export function createPlatformWallPanelTexture() {
   g.fillText('나가는 곳', 878, 128);
   g.font = '700 16px Pretendard, sans-serif';
   g.fillText('Exit · B8', 878, 158);
-  // 주황색 소화전 캐비닛 (IMG_0749!)
   g.fillStyle = '#ea580c';
   g.fillRect(710, 48, 66, 178);
-  g.strokeStyle = '#9a3412';
-  g.lineWidth = 3;
+  g.strokeStyle = '#9a3412'; g.lineWidth = 3;
   g.strokeRect(710, 48, 66, 178);
   g.fillStyle = '#fff7ed';
   g.font = '700 11px Pretendard, sans-serif';
   g.fillText('소화전', 743, 138);
-  // 상단 밝은 간접등 반사
   const topGrad = g.createLinearGradient(0, 0, 0, 38);
   topGrad.addColorStop(0, 'rgba(255,255,255,0.55)');
   topGrad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = topGrad;
   g.fillRect(0, 0, 1024, 38);
-
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(6, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-// V11: 대곡역 PSD 상단 화이트 역명 헤더 띠 (IMG_0749!)
 export function createPsdHeaderBannerTexture(station, prevSt = null, nextSt = null) {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 128;
   const g = c.getContext('2d');
   g.fillStyle = '#f1f5f9';
   g.fillRect(0, 0, 1024, 106);
-  // 하단 마젠타 포인트 라인
   g.fillStyle = '#a85595';
   g.fillRect(0, 106, 1024, 22);
   g.fillStyle = '#1f2937';
@@ -710,7 +652,7 @@ export function createPsdHeaderBannerTexture(station, prevSt = null, nextSt = nu
     g.fillText(`${nextSt.name} →`, 844, 54);
   }
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(6, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -720,7 +662,6 @@ export function createOpenDoorInteriorTexture() {
   const c = document.createElement('canvas');
   c.width = 160; c.height = 256;
   const g = c.getContext('2d');
-  // 밝은 주백색 LED 실내조명 + 천장
   const bg = g.createLinearGradient(0, 0, 0, 256);
   bg.addColorStop(0, '#fffef5');
   bg.addColorStop(0.28, '#dbeafe');
@@ -729,14 +670,11 @@ export function createOpenDoorInteriorTexture() {
   bg.addColorStop(1, '#64748b');
   g.fillStyle = bg;
   g.fillRect(0, 0, 160, 256);
-  // 좌·우 스카이블루 시트 끝자락
   g.fillStyle = '#3b82f6';
   g.fillRect(8, 128, 34, 72);
   g.fillRect(118, 128, 34, 72);
-  // 중앙 스테인리스 손잡이 봉
   g.fillStyle = '#e2e8f0';
   g.fillRect(76, 16, 8, 224);
-  // 바닥 안전선
   g.fillStyle = '#facc15';
   g.fillRect(0, 236, 160, 12);
   const tex = new THREE.CanvasTexture(c);
